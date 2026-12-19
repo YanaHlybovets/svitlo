@@ -5,6 +5,9 @@ export const API = "/api/v1";
 export const BOT = "https://t.me/yhLightBot";
 export const POLL_MS = 60_000;
 
+/** ?demo shows invented sample buildings (assets/demo.js) instead of the API. */
+export const DEMO = new URLSearchParams(location.search).has("demo");
+
 // ---------- storage (may be unavailable: private mode, blocked site data) ----------
 
 function load(key, fallback) {
@@ -22,45 +25,60 @@ function save(key, value) {
     /* fine: the page works without storage */
   }
 }
+function saveRaw(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* fine */
+  }
+}
 
 // ---------- language ----------
 
 const TEXT = {
   uk: {
-    tagline: "Чи є світло у вашому будинку — у реальному часі",
+    skip: "До основного змісту",
+    introTitle: "Чи є світло у вашому будинку",
+    introLede: "Датчик стоїть у самому будинку й бачить, чи є напруга в мережі. Це не графік відключень, а те, що відбувається зараз.",
     searchLabel: "Пошук адреси",
-    searchPlaceholder: "Вулиця й номер, наприклад «Ревуцького 54а»",
+    searchPlaceholder: "Наприклад, Ревуцького 54а…",
+    blockTitle: "Усі будинки з датчиками",
+    blockCount: (on, off) => [["Світло є: ", on], [" · Немає: ", off]],
     myAddresses: "Мої адреси",
-    allBuildings: "Усі будинки",
+    allAddresses: "Усі адреси",
+    starHint: "Позначте свій будинок зірочкою: він з’явиться тут, а сторінка темнішатиме, коли в ньому зникне світло.",
     noResults: "Такої адреси ще немає.",
     wantSensor: "Хочу датчик у своєму будинку",
     loading: "Завантаження…",
     loadError: "Не вдалося завантажити дані. Спробуємо ще раз за хвилину.",
     updatedAt: (time) => `Оновлено о ${time}`,
     footerSource: "Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.",
-    footerBot: "Сповіщення в Telegram",
+    footerBot: "Telegram-бот",
     footerCode: "Код проєкту",
+    footerDemo: "Приклад із даними",
     status: { on: "Світло є", off: "Світла немає", no_data: "Немає даних", maintenance: "Технічні роботи", unknown: "Ще немає даних" },
+    forDur: (dur) => `уже ${dur}`,
     since: (time, dur) => `з ${time} · ${dur}`,
     sinceShort: (time) => `з ${time}`,
+    sinceAt: (time) => `з ${time}`,
     sensorUpdated: (ago) => `Датчик звітував ${ago}`,
     sensorNever: "Датчик ще не звітував",
     justNow: "щойно",
     ago: (dur) => `${dur} тому`,
-    back: "← Усі адреси",
-    notify: "Отримувати сповіщення в Telegram",
+    back: "Усі адреси",
+    notify: "Сповіщення в Telegram",
     notifyHint: "Бот напише, щойно світло зникне або з’явиться.",
     star: "Додати до моїх адрес",
     unstar: "Прибрати з моїх адрес",
     last24h: "Останні 24 години",
     last7d: "Останні 7 днів",
-    hoursAgo24: "24 год тому",
-    hoursAgo12: "12 год тому",
     now: "зараз",
     offTotal: (dur) => `Без світла: ${dur}`,
-    offTotal7: (dur) => `Без світла за 7 днів: ${dur}`,
+    offColumn: "без світла",
     noOutages: "Без відключень",
-    flickers: (n) => `${n} короткі перепади`,
+    factOff7: "Без світла за 7 днів",
+    factCount: "Відключень",
+    factLongest: "Найдовше",
     today: "Сьогодні",
     yesterday: "Вчора",
     notFound: "Такої адреси немає.",
@@ -70,6 +88,10 @@ const TEXT = {
     unit: { d: "д", h: "год", m: "хв", s: "с" },
     langSwitch: "EN",
     langSwitchLabel: "Switch to English",
+    demoNote: "Приклад: будинки й відключення вигадані.",
+    demoExit: "Справжні дані",
+    demoOff: "Вимкнути світло",
+    demoOn: "Увімкнути світло",
     districts: {
       darnytskyi: "Дарницький", desnianskyi: "Деснянський", dniprovskyi: "Дніпровський", holosiivskyi: "Голосіївський",
       obolonskyi: "Оболонський", pecherskyi: "Печерський", podilskyi: "Подільський", shevchenkivskyi: "Шевченківський",
@@ -78,40 +100,48 @@ const TEXT = {
     locale: "uk-UA",
   },
   en: {
-    tagline: "Is there power in your building — in real time",
+    skip: "Skip to content",
+    introTitle: "Is the power on in your building",
+    introLede: "A sensor in the building itself sees whether the mains are live. Not an outage schedule: what is happening right now.",
     searchLabel: "Search for an address",
-    searchPlaceholder: "Street and number, e.g. “Revutskoho 54a”",
+    searchPlaceholder: "For example, Revutskoho 54a…",
+    blockTitle: "Every building with a sensor",
+    blockCount: (on, off) => [["Power on: ", on], [" · Off: ", off]],
     myAddresses: "My addresses",
-    allBuildings: "All buildings",
+    allAddresses: "All addresses",
+    starHint: "Star your building: it shows up here, and this page goes dark when your building loses power.",
     noResults: "No such address yet.",
     wantSensor: "I want a sensor in my building",
     loading: "Loading…",
     loadError: "Couldn’t load the data. Trying again in a minute.",
     updatedAt: (time) => `Updated at ${time}`,
     footerSource: "The data comes from a sensor in the building itself, not from DTEK schedules.",
-    footerBot: "Telegram alerts",
+    footerBot: "Telegram bot",
     footerCode: "Source code",
+    footerDemo: "Sample data",
     status: { on: "Power on", off: "No power", no_data: "No data", maintenance: "Maintenance", unknown: "No data yet" },
+    forDur: (dur) => `for ${dur}`,
     since: (time, dur) => `since ${time} · ${dur}`,
     sinceShort: (time) => `since ${time}`,
+    sinceAt: (time) => `since ${time}`,
     sensorUpdated: (ago) => `Sensor reported ${ago}`,
     sensorNever: "The sensor hasn’t reported yet",
     justNow: "just now",
     ago: (dur) => `${dur} ago`,
-    back: "← All addresses",
-    notify: "Get alerts in Telegram",
+    back: "All addresses",
+    notify: "Alerts in Telegram",
     notifyHint: "The bot messages you as soon as the power goes off or comes back.",
     star: "Add to my addresses",
     unstar: "Remove from my addresses",
     last24h: "Last 24 hours",
     last7d: "Last 7 days",
-    hoursAgo24: "24 h ago",
-    hoursAgo12: "12 h ago",
     now: "now",
     offTotal: (dur) => `Without power: ${dur}`,
-    offTotal7: (dur) => `Without power in 7 days: ${dur}`,
+    offColumn: "without power",
     noOutages: "No outages",
-    flickers: (n) => `${n} short drops`,
+    factOff7: "Without power in 7 days",
+    factCount: "Outages",
+    factLongest: "Longest",
     today: "Today",
     yesterday: "Yesterday",
     notFound: "There’s no such address.",
@@ -121,6 +151,10 @@ const TEXT = {
     unit: { d: "d", h: "h", m: "min", s: "s" },
     langSwitch: "УКР",
     langSwitchLabel: "Перейти на українську",
+    demoNote: "Sample: invented buildings and outages.",
+    demoExit: "Real data",
+    demoOff: "Switch power off",
+    demoOn: "Switch power on",
     districts: {
       darnytskyi: "Darnytskyi", desnianskyi: "Desnianskyi", dniprovskyi: "Dniprovskyi", holosiivskyi: "Holosiivskyi",
       obolonskyi: "Obolonskyi", pecherskyi: "Pecherskyi", podilskyi: "Podilskyi", shevchenkivskyi: "Shevchenkivskyi",
@@ -133,7 +167,7 @@ const TEXT = {
 export let lang = load("svitlo.lang", "uk") === "en" ? "en" : "uk";
 export const t = () => TEXT[lang];
 
-/** Fills elements marked data-i18n="key" and wires the language switch. */
+/** Fills elements marked data-i18n="key", wires the language switch and the demo banner. */
 export function setupLanguage(onChange) {
   const apply = () => {
     document.documentElement.lang = lang;
@@ -149,6 +183,8 @@ export function setupLanguage(onChange) {
       sw.textContent = t().langSwitch;
       sw.setAttribute("aria-label", t().langSwitchLabel);
     }
+    for (const a of document.querySelectorAll("a[data-keep-demo]")) a.href = link(a.getAttribute("href"));
+    renderDemoBanner();
   };
   document.getElementById("lang-switch")?.addEventListener("click", () => {
     lang = lang === "uk" ? "en" : "uk";
@@ -157,6 +193,49 @@ export function setupLanguage(onChange) {
     onChange();
   });
   apply();
+}
+
+let demoActions = null;
+/** Building page puts its demo-only buttons into the banner. */
+export function setDemoActions(fn) {
+  demoActions = fn;
+  renderDemoBanner();
+}
+function renderDemoBanner() {
+  const slot = document.getElementById("demo-banner");
+  if (!slot) return;
+  slot.hidden = !DEMO;
+  if (!DEMO) return;
+  slot.replaceChildren(el("div", { role: "note" },
+    el("span", {}, el("strong", {}, t().demoNote)),
+    el("span", { class: "demo-actions" },
+      demoActions?.(),
+      el("a", { class: "button button-ghost button-small", href: "/" }, t().demoExit),
+    ),
+  ));
+}
+
+/** Keeps ?demo on links inside the site. */
+export function link(path) {
+  if (!DEMO || /[?&]demo\b/.test(path)) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}demo`;
+}
+
+// ---------- day / night ----------
+
+const THEME_COLOR = { on: "#f6f1e6", off: "#0c1120" };
+
+/** Day when the power is on (or unknown), night when it's off. `scope` names what the page follows. */
+export function setPower(status, scope = "") {
+  const power = status === "off" ? "off" : "on";
+  const root = document.documentElement;
+  const changed = root.dataset.power !== power && root.dataset.power !== undefined;
+  root.dataset.power = power;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[power]);
+  saveRaw(`svitlo.power${scope ? `.${scope}` : ""}${DEMO ? ".demo" : ""}`, power);
+  // Fades only after the first paint, so opening a page never animates.
+  if (!root.classList.contains("ready")) requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("ready")));
+  return changed;
 }
 
 // ---------- time (always Kyiv) ----------
@@ -196,6 +275,12 @@ export function clock(ts, now) {
   return a.y === b.y && a.mo === b.mo && a.d === b.d ? time : `${pad(a.d)}.${pad(a.mo)} ${time}`;
 }
 
+/** "18:00", always without the date. */
+export function hourLabel(ts) {
+  const a = kyivParts(ts);
+  return `${pad(a.h)}:${pad(a.mi)}`;
+}
+
 export function dayLabel(ts, now) {
   const today = kyivMidnight(now);
   if (ts >= today) return t().today;
@@ -203,23 +288,24 @@ export function dayLabel(ts, now) {
   return new Intl.DateTimeFormat(t().locale, { timeZone: ZONE, weekday: "short", day: "numeric", month: "numeric" }).format(new Date(ts * 1000));
 }
 
-/** "5 год 42 хв", "1 д 3 год", "<1 хв" */
+/** "5 год 42 хв", "1 д 3 год", "<1 хв". Non-breaking spaces keep numbers with their units. */
 export function duration(seconds) {
   const u = t().unit;
   const total = Math.max(0, Math.floor(seconds / 60));
-  if (total < 1) return `<1 ${u.m}`;
+  const nb = "\u00a0";
+  if (total < 1) return `<1${nb}${u.m}`;
   const d = Math.floor(total / 1440);
   const h = Math.floor((total % 1440) / 60);
   const m = total % 60;
-  if (d > 0) return h > 0 ? `${d} ${u.d} ${h} ${u.h}` : `${d} ${u.d}`;
-  if (h > 0) return m > 0 ? `${h} ${u.h} ${pad(m)} ${u.m}` : `${h} ${u.h}`;
-  return `${m} ${u.m}`;
+  if (d > 0) return h > 0 ? `${d}${nb}${u.d} ${h}${nb}${u.h}` : `${d}${nb}${u.d}`;
+  if (h > 0) return m > 0 ? `${h}${nb}${u.h} ${pad(m)}${nb}${u.m}` : `${h}${nb}${u.h}`;
+  return `${m}${nb}${u.m}`;
 }
 
 export function ago(ts, now) {
   const s = Math.max(0, now - ts);
   if (s < 15) return t().justNow;
-  if (s < 60) return t().ago(`${s} ${t().unit.s}`);
+  if (s < 60) return t().ago(`${s}\u00a0${t().unit.s}`);
   return t().ago(duration(s));
 }
 
@@ -231,8 +317,6 @@ export const nowS = () => Math.floor(Date.now() / 1000);
 export function statusKey(b) {
   return b.maintenance ? "maintenance" : b.status;
 }
-
-export const STATUS_ICON = { on: "💡", off: "🪫", no_data: "❔", maintenance: "🛠", unknown: "·" };
 
 export function shortAddress(b) {
   const full = lang === "uk" ? b.address_uk : b.address_en;
@@ -264,25 +348,47 @@ export function matches(b, query) {
   return words.every((w) => hay.includes(w));
 }
 
-// ---------- starred addresses (this browser only) ----------
+// ---------- starred addresses (this browser only; the demo keeps its own list) ----------
 
+const STAR_KEY = DEMO ? "svitlo.starred.demo" : "svitlo.starred";
 export function starred() {
-  const list = load("svitlo.starred", []);
+  const list = load(STAR_KEY, []);
   return new Set(Array.isArray(list) ? list.filter((s) => typeof s === "string") : []);
+}
+/** Whether this browser has ever saved a demo starred list. */
+export function demoStarSet() {
+  return load(STAR_KEY, null) !== null;
 }
 export function toggleStar(slug) {
   const set = starred();
   set.has(slug) ? set.delete(slug) : set.add(slug);
-  save("svitlo.starred", [...set]);
+  save(STAR_KEY, [...set]);
   return set.has(slug);
 }
 
-// ---------- network ----------
+// ---------- data ----------
 
 export async function getJSON(path) {
   const res = await fetch(path, { headers: { accept: "application/json" } });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   return res.json();
+}
+
+const demo = DEMO ? import("./demo.js") : null;
+
+export async function fetchBuildings() {
+  if (demo) return (await demo).demoBuildings(nowS());
+  return getJSON(`${API}/buildings`);
+}
+
+/** null when the building has no history (404). */
+export async function fetchHistory(slug) {
+  if (demo) return (await demo).demoHistory(slug, nowS());
+  return getJSON(`${API}/buildings/${slug}/history?days=7`).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+}
+
+export async function demoToggle(slug) {
+  if (demo) (await demo).demoToggle(slug, nowS());
 }
 
 /** Runs `fn` now and every POLL_MS while the tab is visible; at once when it becomes visible again. */
@@ -311,11 +417,55 @@ export function el(tag, attrs = {}, ...children) {
     else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
     else node.setAttribute(key, value === true ? "" : String(value));
   }
-  for (const child of children.flat()) {
+  for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const ICONS = {
+  star: "M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z",
+  search: "M10.5 4a6.5 6.5 0 1 0 4.03 11.6l4.43 4.43 1.06-1.06-4.43-4.43A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z",
+  telegram: "M20.7 4.3 2.9 11.2c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.4c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.2-2.1 4.6 3.4c.8.5 1.4.2 1.6-.8l3-14.1c.3-1.2-.5-1.8-1.5-1.3zM8.6 13.8l9-5.7c.4-.3.8-.1.5.2l-7.4 6.7-.3 3.2-1.8-4.4z",
+  arrow: "M10.6 5.6 4.2 12l6.4 6.4 1.06-1.06-4.6-4.59H20v-1.5H7.06l4.6-4.59z",
+};
+/** One-colour icon from a fixed path (never from data). */
+export function icon(name, cls = "") {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  if (cls) svg.setAttribute("class", cls);
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", ICONS[name]);
+  if (name === "star") {
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.6");
+    path.setAttribute("stroke-linejoin", "round");
+  } else {
+    path.setAttribute("fill", "currentColor");
+  }
+  svg.append(path);
+  return svg;
+}
+
+/** The window motif: four panes, lit or dark by the status class on a parent. */
+export function lightWindow() {
+  return el("span", { class: "window", "aria-hidden": "true" },
+    el("span", { class: "pane" }), el("span", { class: "pane" }), el("span", { class: "pane" }), el("span", { class: "pane" }));
+}
+
+/** Star toggle shared by the list and the building page. */
+export function starButton(b, isStarred, onToggle, extraClass = "") {
+  const label = `${isStarred ? t().unstar : t().star}: ${shortAddress(b)}`;
+  return el("button", {
+    class: `star ${extraClass}`, type: "button", "aria-pressed": isStarred ? "true" : "false",
+    "aria-label": label, title: isStarred ? t().unstar : t().star, "data-star": b.slug,
+    onclick: () => { toggleStar(b.slug); onToggle(b.slug); },
+  }, icon("star"));
 }
 
 export function registerServiceWorker() {

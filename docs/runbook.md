@@ -42,7 +42,7 @@ Without the admin panel: `MASTER_KEY=… npm run sensor-key -- add <slug> --remo
 
 ## Disable a lost sensor / rotate its key
 
-In the admin panel: **Вимкнути датчик**, then **🔑 Новий ключ**, re-flash, then **Увімкнути датчик**. From the command line:
+In the admin panel: **Вимкнути датчик**, then **Новий ключ**, re-flash, then **Увімкнути датчик**. From the command line:
 
 
 ```sh

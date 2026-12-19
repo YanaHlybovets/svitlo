@@ -1,6 +1,7 @@
 import {
-  API, BOT, STATUS_ICON, ago, clock, dayLabel, duration, el, getJSON, kyivMidnight, nowS, poll,
-  registerServiceWorker, setupLanguage, shortAddress, starred, statusKey, t, toggleStar,
+  BOT, DEMO, ago, clock, dayLabel, demoToggle, districtName, duration, el, fetchBuildings, fetchHistory, hourLabel, icon,
+  kyivMidnight, kyivParts, lightWindow, link, nowS, poll, registerServiceWorker, setDemoActions, setPower, setupLanguage,
+  shortAddress, starButton, starred, statusKey, t,
 } from "./common.js";
 
 const main = document.getElementById("main");
@@ -9,6 +10,7 @@ const validSlug = /^[a-z0-9-]{1,64}$/.test(slug);
 let building = null;
 let history = null;
 let state = "loading"; // loading | ready | missing | error
+let lastKey = null;
 
 /** Splits [from, to) into status periods; time before the first record is "unknown". */
 function segments(events, from, to) {
@@ -33,21 +35,35 @@ function bar(from, to, now, label) {
   const segs = segments(history.events, from, Math.min(to, now));
   if (to > now) segs.push({ status: "future", from: now, to });
   const span = to - from;
-  const node = el("div", { class: "bar", role: "img", "aria-label": label });
+  const track = el("span", { class: "track" });
   for (const s of segs) {
     const part = el("span", {
       class: `seg seg-${s.status}`,
       title: s.status === "future" ? undefined : `${clock(s.from, now)}–${clock(s.to, now)} · ${t().status[s.status]} (${duration(s.to - s.from)})`,
     });
     part.style.width = `${((s.to - s.from) / span) * 100}%`;
-    node.append(part);
+    track.append(part);
   }
+  const node = el("div", { class: "bar reveal", role: "img", "aria-label": label }, track);
   for (const f of history.flickers.filter((f) => f.started_at >= from && f.started_at < to)) {
     const tick = el("span", { class: "flicker", title: `${clock(f.started_at, now)} · ${t().legendFlicker}` });
     tick.style.left = `${((f.started_at - from) / span) * 100}%`;
     node.append(tick);
   }
   return { node, segs };
+}
+
+/** Outages in the last 7 days: total time, how many, the longest. Taken from the history only. */
+function facts(now) {
+  const from = now - 7 * 86_400;
+  const offs = segments(history.events, from, now).filter((s) => s.status === "off");
+  const total = offs.reduce((sum, s) => sum + (s.to - s.from), 0);
+  const longest = offs.reduce((max, s) => Math.max(max, s.to - s.from), 0);
+  return el("dl", { class: "facts" },
+    el("div", { class: "fact" }, el("dt", {}, t().factOff7), el("dd", {}, total > 0 ? duration(total) : "—")),
+    el("div", { class: "fact" }, el("dt", {}, t().factCount), el("dd", {}, String(offs.length))),
+    el("div", { class: "fact" }, el("dt", {}, t().factLongest), el("dd", {}, longest > 0 ? duration(longest) : "—")),
+  );
 }
 
 /** Like main.append, but skips parts that are switched off (false/null). */
@@ -57,7 +73,7 @@ function append(...parts) {
 
 function render() {
   const now = nowS();
-  main.replaceChildren(el("a", { class: "back", href: "/" }, t().back));
+  main.replaceChildren(el("a", { class: "back", href: link("/") }, icon("arrow", "tg-icon"), t().back));
 
   if (state === "loading") return main.append(el("p", { class: "muted" }, t().loading));
   if (state === "missing") return main.append(el("h1", {}, t().notFound));
@@ -68,56 +84,82 @@ function render() {
   const address = shortAddress(b);
   document.title = `${address} · ${t().status[key]} · Світло`;
   const isStarred = starred().has(b.slug);
+  setPower(key, b.slug);
+  // The panes flick on (or the text rises) only when the status really changed while watching.
+  const switched = lastKey !== null && lastKey !== key;
+  lastKey = key;
+  // Screen readers hear the change once; the page itself is rebuilt every minute.
+  if (switched) document.getElementById("announce").textContent = `${address}: ${t().status[key]}`;
 
-  const since = b.status_since
-    ? key === "on" || key === "off" ? t().since(clock(b.status_since, now), duration(now - b.status_since)) : t().sinceShort(clock(b.status_since, now))
-    : "";
+  const live = key === "on" || key === "off";
+  const fresh = b.updated_at && now - b.updated_at < 180;
 
   append(
     el("div", { class: "title-row" },
-      el("h1", {}, address),
-      el("button", {
-        class: "star star-large", type: "button", "aria-pressed": isStarred ? "true" : "false",
-        "aria-label": isStarred ? t().unstar : t().star, title: isStarred ? t().unstar : t().star,
-        onclick: () => { toggleStar(b.slug); render(); },
-      }, isStarred ? "★" : "☆"),
-    ),
-    el("section", { class: `hero status-${key}`, "aria-live": "polite" },
-      el("div", { class: "hero-icon", "aria-hidden": "true" }, STATUS_ICON[key]),
       el("div", {},
+        el("h1", {}, address),
+        el("p", { class: "muted" }, districtName(b.district)),
+      ),
+      starButton(b, isStarred, () => { render(); main.querySelector(".star")?.focus(); }, "star-large"),
+    ),
+    el("section", { class: `hero status-${key}${switched ? " switched" : ""}` },
+      lightWindow(),
+      el("div", { class: "hero-text" },
         el("p", { class: "hero-status" }, t().status[key]),
-        since && el("p", { class: "hero-since" }, since),
-        el("p", { class: "hero-updated" }, b.updated_at ? t().sensorUpdated(ago(b.updated_at, now)) : t().sensorNever),
+        live && b.status_since && el("p", { class: "hero-for" }, t().forDur(duration(now - b.status_since))),
+        el("p", { class: "hero-meta" },
+          el("span", { class: `live${fresh ? "" : " stale"}`, "aria-hidden": "true" }),
+          el("span", {}, b.updated_at ? t().sensorUpdated(ago(b.updated_at, now)) : t().sensorNever),
+          b.status_since && el("span", {}, `· ${t().sinceAt(clock(b.status_since, now))}`),
+        ),
       ),
     ),
     key === "maintenance" && el("p", { class: "note" }, t().maintenanceNote),
     key === "no_data" && el("p", { class: "note" }, t().noDataNote),
-    el("a", { class: "button button-telegram", href: `${BOT}?start=b_${b.slug}`, rel: "noopener" }, t().notify),
-    el("p", { class: "muted small" }, t().notifyHint),
+    el("div", { class: "actions" },
+      el("a", { class: "button", href: `${BOT}?start=b_${b.slug}`, rel: "noopener" }, icon("telegram", "tg-icon"), t().notify),
+      el("p", { class: "muted small" }, t().notifyHint),
+    ),
   );
 
   if (history === null) return;
 
-  // Last 24 hours.
+  main.append(facts(now));
+
+  // Last 24 hours, with Kyiv clock times under it.
   const day = bar(now - 86_400, now, now, t().last24h);
+  day.node.append(el("span", { class: "now-mark", "aria-hidden": "true" }));
+  // Ticks on Kyiv clock hours (00:00, 06:00, 12:00, 18:00), plus "now" at the right edge.
+  const start = now - 86_400;
+  const ticks = [];
+  for (let ts = start + 3600 + (3600 - (start % 3600)); ts < now - 2 * 3600; ts += 3600) {
+    if (kyivParts(ts).h % 6 !== 0) continue;
+    const span = el("span", {}, hourLabel(ts));
+    span.style.left = `${((ts - start) / 86_400) * 100}%`;
+    ticks.push(span);
+  }
+  const nowTick = el("span", { class: "axis-now" }, t().now);
+  nowTick.style.left = "100%";
+  ticks.push(nowTick);
+  const off24 = offSeconds(day.segs);
   main.append(el("section", { class: "panel" },
-    el("h2", {}, t().last24h),
+    el("div", { class: "panel-head" },
+      el("h2", {}, t().last24h),
+      el("p", {}, off24 > 0 ? t().offTotal(duration(off24)) : t().noOutages),
+    ),
     day.node,
-    el("div", { class: "axis", "aria-hidden": "true" }, el("span", {}, t().hoursAgo24), el("span", {}, t().hoursAgo12), el("span", {}, t().now)),
-    el("p", { class: "muted" }, offSeconds(day.segs) > 0 ? t().offTotal(duration(offSeconds(day.segs))) : t().noOutages),
+    el("div", { class: "axis", "aria-hidden": "true" }, ticks),
     legend(),
   ));
 
-  // Last 7 days, one row per Kyiv calendar day.
+  // Last 7 days, one row per Kyiv calendar day; rows draw in one after another.
   const rows = [];
-  let total = 0;
   for (let i = 0; i < 7; i++) {
     const from = kyivMidnight(now, i);
     const to = Math.min(kyivMidnight(now, i - 1), now);
     const full = kyivMidnight(now, i - 1);
     const row = bar(from, full, now, dayLabel(from, now));
     const off = offSeconds(segments(history.events, from, to));
-    total += off;
     rows.push(el("div", { class: "day" },
       el("span", { class: "day-label" }, dayLabel(from, now)),
       row.node,
@@ -125,14 +167,15 @@ function render() {
     ));
   }
   main.append(el("section", { class: "panel" },
-    el("h2", {}, t().last7d),
-    el("div", { class: "days" }, rows),
-    el("p", { class: "muted" }, total > 0 ? t().offTotal7(duration(total)) : t().noOutages),
+    el("div", { class: "panel-head" }, el("h2", {}, t().last7d)),
+    el("div", { class: "days" },
+      el("div", { class: "day day-head", "aria-hidden": "true" }, el("span", {}), el("span", {}), el("span", { class: "day-off" }, t().offColumn)),
+      rows),
   ));
 }
 
 function legend() {
-  const item = (cls, text) => el("span", { class: "legend-item" }, el("span", { class: `swatch ${cls}` }), text);
+  const item = (cls, text) => el("span", { class: "legend-item" }, el("span", { class: `swatch ${cls}`, "aria-hidden": "true" }), text);
   return el("div", { class: "legend" },
     item("seg-on", t().status.on), item("seg-off", t().status.off), item("seg-no_data", t().status.no_data),
     item("swatch-flicker", t().legendFlicker),
@@ -145,10 +188,7 @@ async function refresh() {
     return render();
   }
   try {
-    const [list, hist] = await Promise.all([
-      getJSON(`${API}/buildings`),
-      getJSON(`${API}/buildings/${slug}/history?days=7`).catch((e) => (e.status === 404 ? null : Promise.reject(e))),
-    ]);
+    const [list, hist] = await Promise.all([fetchBuildings(), fetchHistory(slug)]);
     building = list.buildings.find((b) => b.slug === slug) ?? null;
     history = hist;
     state = building === null ? "missing" : "ready";
@@ -156,6 +196,20 @@ async function refresh() {
     state = "error";
   }
   render();
+  if (DEMO) setDemoActions(demoButton);
+}
+
+/** Demo only: switches this building's power to show the day/night change. */
+function demoButton() {
+  if (!building) return null;
+  return el("button", {
+    class: "button button-small", type: "button", id: "demo-toggle",
+    onclick: async () => {
+      await demoToggle(slug);
+      await refresh();
+      document.getElementById("demo-toggle")?.focus();
+    },
+  }, statusKey(building) === "on" ? t().demoOff : t().demoOn);
 }
 
 setupLanguage(render);

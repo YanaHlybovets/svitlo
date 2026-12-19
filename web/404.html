@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf8f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f1e6">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/boot.js"></script>
   <title>Не знайдено · Світло</title>
 </head>
 <body>
-  <header class="site-header"><a class="logo" href="/"><span aria-hidden="true">💡</span> Світло</a></header>
+  <header class="site-header">
+    <a class="logo" href="/" translate="no"><span class="logo-mark" aria-hidden="true"></span>Світло</a>
+  </header>
   <main class="page">
-    <h1>Сторінку не знайдено</h1>
-    <p><a class="button" href="/">На головну</a></p>
+    <section class="lost">
+      <h1>Такої сторінки немає</h1>
+      <p lang="en">This page doesn’t exist.</p>
+      <a class="button" href="/">До всіх адрес · All addresses</a>
+    </section>
   </main>
 </body>
 </html>
