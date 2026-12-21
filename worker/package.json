@@ -13,6 +13,7 @@
     "deploy": "wrangler deploy",
     "sensor-key": "node scripts/sensor-key.ts",
     "fake-sensor": "node scripts/fake-sensor.ts",
+    "db:seed:demo": "wrangler d1 execute svitlo-db --local --file scripts/demo-seed.sql",
     "db:migrate:remote": "wrangler d1 migrations apply svitlo-db --remote",
     "tail": "wrangler tail",
     "telegram-setup": "node scripts/telegram-setup.ts",

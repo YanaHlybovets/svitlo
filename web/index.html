@@ -3,34 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbf8f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f1e6">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/assets/fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/boot.js"></script>
   <title>Світло — чи є світло у вашому будинку</title>
   <meta name="description" content="Чи є світло у вашому будинку: статус у реальному часі від датчика в будинку та сповіщення в Telegram.">
   <script type="module" src="/assets/home.js"></script>
 </head>
 <body>
+  <a class="skip" href="#main" data-i18n="skip">До основного змісту</a>
   <header class="site-header">
-    <a class="logo" href="/"><span aria-hidden="true">💡</span> Світло</a>
-    <button id="lang-switch" class="lang" type="button">EN</button>
+    <a class="logo" href="/" data-keep-demo translate="no"><span class="logo-mark" aria-hidden="true"></span>Світло</a>
+    <button id="lang-switch" class="lang" type="button" aria-label="Switch to English">EN</button>
   </header>
-  <main class="page">
-    <p class="tagline" data-i18n="tagline">Чи є світло у вашому будинку — у реальному часі</p>
-    <label class="search">
-      <span class="visually-hidden" data-i18n="searchLabel">Пошук адреси</span>
-      <input id="search" type="search" autocomplete="off" spellcheck="false" maxlength="64"
-             data-i18n-placeholder="searchPlaceholder" placeholder="Вулиця й номер, наприклад «Ревуцького 54а»">
-    </label>
+  <div id="demo-banner" class="demo-banner" hidden></div>
+  <main id="main" class="page">
+    <div class="opening">
+    <section class="intro">
+      <h1 data-i18n="introTitle">Чи є світло у вашому будинку</h1>
+      <p class="intro-lede" data-i18n="introLede">Датчик стоїть у самому будинку й бачить, чи є напруга в мережі. Це не графік відключень, а те, що відбувається зараз.</p>
+      <label class="search">
+        <span class="visually-hidden" data-i18n="searchLabel">Пошук адреси</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 4a6.5 6.5 0 1 0 4.03 11.6l4.43 4.43 1.06-1.06-4.43-4.43A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+        <input id="search" name="address" type="search" autocomplete="off" spellcheck="false" maxlength="64"
+               data-i18n-placeholder="searchPlaceholder" placeholder="Наприклад, Ревуцького 54а…">
+      </label>
+      <div id="mine" class="mine"></div>
+    </section>
+    <section id="block" class="block" aria-label="Будинки з датчиками"></section>
+    </div>
     <div id="buildings" aria-live="polite"><p class="muted">Завантаження…</p></div>
-    <p id="updated" class="muted small"></p>
+    <p id="updated" class="muted small updated"></p>
   </main>
   <footer class="site-footer">
     <p data-i18n="footerSource">Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.</p>
-    <p><a href="https://t.me/yhLightBot" rel="noopener" data-i18n="footerBot">Сповіщення в Telegram</a> · <a href="https://github.com/YanaHlybovets/svitlo" rel="noopener" data-i18n="footerCode">Код проєкту</a></p>
+    <nav aria-label="Посилання">
+      <a href="https://t.me/yhLightBot" rel="noopener" data-i18n="footerBot">Telegram-бот</a>
+      <a href="/?demo" data-i18n="footerDemo">Приклад із даними</a>
+      <a href="https://github.com/YanaHlybovets/svitlo" rel="noopener" data-i18n="footerCode">Код проєкту</a>
+    </nav>
   </footer>
 </body>
 </html>

@@ -9,5 +9,6 @@
 | [0005](0005-lte-sensors.md) | Sensors connect over LTE, not the host's Wi-Fi |
 | [0006](0006-alert-fan-out.md) | Alert fan-out through a queue, with a fast path and write guards |
 | [0007](0007-admin-panel.md) | Admin panel as a separate Worker behind Cloudflare Access |
+| [0008](0008-day-night-theme.md) | Website theme follows the building's power; `?demo` sample data |
 
 Planned: one sensor per building on its own battery; a Telegram bot rather than channels; Cloudflare Access for admin.

@@ -7,7 +7,7 @@ const DISTRICTS = {
   obolonskyi: "Оболонський", pecherskyi: "Печерський", podilskyi: "Подільський", shevchenkivskyi: "Шевченківський",
   solomianskyi: "Солом’янський", sviatoshynskyi: "Святошинський",
 };
-const STATUS = { on: "💡 Світло є", off: "🪫 Світла немає", no_data: "❔ Немає даних" };
+const STATUS = { on: "Світло є", off: "Світла немає", no_data: "Немає даних" };
 const SILENT_AFTER_S = 180;
 
 function el(tag, attrs = {}, ...children) {
@@ -71,7 +71,7 @@ function showKey({ sensor_id, key }) {
     try { await navigator.clipboard.writeText(key); copy.textContent = "Скопійовано ✓"; } catch { copy.textContent = "Скопіюйте вручну"; }
   } }, "Скопіювати ключ");
   panel.replaceChildren(
-    el("h2", {}, "🔑 Ключ датчика — показується лише один раз"),
+    el("h2", {}, "Ключ датчика: показується лише один раз"),
     el("p", {}, "Запишіть його у прошивку датчика (secrets.h). Після закриття цієї панелі його не можна буде побачити знову."),
     el("dl", {}, el("dt", {}, "ID датчика"), el("dd", {}, el("code", {}, sensor_id)), el("dt", {}, "Ключ"), el("dd", {}, el("code", { class: "key" }, key))),
     el("div", { class: "row" }, copy, el("button", { type: "button", class: "secondary", onclick: () => { panel.hidden = true; panel.replaceChildren(); } }, "Я зберіг ключ, закрити")),
@@ -85,7 +85,7 @@ function buildingCard(b, now) {
   const silent = hasSensor && (!b.last_seen || now - b.last_seen > SILENT_AFTER_S);
   const lowBattery = b.battery_mv !== null && b.battery_mv < 3500;
   const flag = (path, value, label, confirmText) =>
-    el("button", { type: "button", class: "secondary", onclick: () => {
+    el("button", { type: "button", class: confirmText ? "secondary danger" : "secondary", onclick: () => {
       if (confirmText && !window.confirm(confirmText)) return;
       act(() => api("POST", `/api/buildings/${b.id}/${path}`, { value }));
     } }, label);
@@ -98,9 +98,9 @@ function buildingCard(b, now) {
       ),
       el("div", { class: "tags" },
         el("span", { class: `tag status-${b.status}` }, STATUS[b.status] ?? b.status),
-        b.maintenance ? el("span", { class: "tag warn" }, "🛠 Обслуговування") : null,
+        b.maintenance ? el("span", { class: "tag warn" }, "Обслуговування") : null,
         b.active ? null : el("span", { class: "tag" }, "Приховано"),
-        el("span", { class: "tag" }, `👥 ${b.subscribers}`),
+        el("span", { class: "tag" }, `Підписників: ${b.subscribers}`),
       ),
     ),
     hasSensor
@@ -117,8 +117,8 @@ function buildingCard(b, now) {
       el("button", { type: "button", onclick: () => {
         if (hasSensor && !window.confirm("Видати датчику новий ключ? Старий перестане працювати, датчик треба буде перепрошити.")) return;
         act(async () => showKey(await api("POST", `/api/buildings/${b.id}/sensor_key`)));
-      } }, hasSensor ? "🔑 Новий ключ" : "➕ Створити датчик"),
-      flag("maintenance", !b.maintenance, b.maintenance ? "Завершити обслуговування" : "🛠 Обслуговування"),
+      } }, hasSensor ? "Новий ключ" : "Створити датчик"),
+      flag("maintenance", !b.maintenance, b.maintenance ? "Завершити обслуговування" : "Обслуговування"),
       hasSensor ? flag("sensor_enabled", !b.sensor_enabled, b.sensor_enabled ? "Вимкнути датчик" : "Увімкнути датчик",
         b.sensor_enabled ? "Вимкнути датчик? Його звіти буде відхилено, будинок покаже «немає даних»." : null) : null,
       flag("active", !b.active, b.active ? "Сховати з сайту" : "Показати на сайті", b.active ? "Сховати будинок із сайту й бота?" : null),

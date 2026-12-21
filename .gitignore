@@ -30,3 +30,6 @@ build/
 
 # Sensor keys saved by scripts/sensor-key.ts
 .sensors/
+
+# Design tool output
+.taste-skill/
