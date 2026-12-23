@@ -1,8 +1,9 @@
 import {
-  BOT, DEMO, ago, clock, dayLabel, demoToggle, districtName, duration, el, fetchBuildings, fetchHistory, hourLabel, icon,
-  kyivMidnight, kyivParts, lightWindow, link, nowS, poll, registerServiceWorker, setDemoActions, setPower, setupLanguage,
-  shortAddress, starButton, starred, statusKey, t,
+  BOT, ago, clock, dayLabel, districtName, duration, el, fetchBuildings, fetchHistory, hourLabel, icon,
+  kyivMidnight, kyivParts, lightWindow, link, nowS, poll, registerServiceWorker, setPower, setupLanguage,
+  lang, shortAddress, starButton, starred, statusKey, t,
 } from "./common.js";
+import { startSkyline } from "./skyline.js";
 
 const main = document.getElementById("main");
 const slug = decodeURIComponent(location.pathname.replace(/^\/b\/?/, "").replace(/\/$/, ""));
@@ -66,13 +67,32 @@ function facts(now) {
   );
 }
 
-/** Like main.append, but skips parts that are switched off (false/null). */
-function append(...parts) {
-  main.append(...parts.filter((p) => p instanceof Node));
+
+/**
+ * What the page shows, minus the seconds. Polling (every 3 s in the demo) rebuilds the page
+ * only when this changes, so the lamp, candle and curtains keep moving undisturbed.
+ */
+function signature(now) {
+  if (!building) return `${state}|${lang}`;
+  const b = building;
+  return [state, lang, statusKey(b), b.status_since, Math.floor(now / 60), history?.events.length, starred().has(b.slug)].join("|");
+}
+let shownSignature = "";
+
+/** Only the "sensor reported …" line, between rebuilds. */
+function updateLive(now) {
+  const node = document.getElementById("reported");
+  if (!node || !building) return;
+  const b = building;
+  node.textContent = b.updated_at ? t().sensorUpdated(ago(b.updated_at, now)) : t().sensorNever;
+  node.previousSibling?.classList.toggle("stale", !(b.updated_at && now - b.updated_at < 180));
 }
 
-function render() {
+function render(force = true) {
   const now = nowS();
+  const sig = signature(now);
+  if (!force && sig === shownSignature) return updateLive(now);
+  shownSignature = sig;
   main.replaceChildren(el("a", { class: "back", href: link("/") }, icon("arrow", "tg-icon"), t().back));
 
   if (state === "loading") return main.append(el("p", { class: "muted" }, t().loading));
@@ -85,8 +105,8 @@ function render() {
   document.title = `${address} · ${t().status[key]} · Світло`;
   const isStarred = starred().has(b.slug);
   setPower(key, b.slug);
-  // The panes flick on (or the text rises) only when the status really changed while watching.
-  const switched = lastKey !== null && lastKey !== key;
+  // The lamp flickers on (or the candle is lit) only when the status really changed while watching.
+  const switched = lastKey !== null && lastKey !== key ? (key === "on" ? "just-on" : key === "off" ? "just-off" : "") : "";
   lastKey = key;
   // Screen readers hear the change once; the page itself is rebuilt every minute.
   if (switched) document.getElementById("announce").textContent = `${address}: ${t().status[key]}`;
@@ -94,6 +114,10 @@ function render() {
   const live = key === "on" || key === "off";
   const fresh = b.updated_at && now - b.updated_at < 180;
 
+  const left = el("div", { class: "bp-main" });
+  const right = el("div", { class: "bp-side" });
+  main.append(el("div", { class: "bp-grid" }, left, right));
+  const append = (...parts) => left.append(...parts.filter((p) => p instanceof Node));
   append(
     el("div", { class: "title-row" },
       el("div", {},
@@ -102,14 +126,14 @@ function render() {
       ),
       starButton(b, isStarred, () => { render(); main.querySelector(".star")?.focus(); }, "star-large"),
     ),
-    el("section", { class: `hero status-${key}${switched ? " switched" : ""}` },
-      lightWindow(),
+    el("section", { class: `hero status-${key} ${switched}` },
+      lightWindow(true),
       el("div", { class: "hero-text" },
         el("p", { class: "hero-status" }, t().status[key]),
         live && b.status_since && el("p", { class: "hero-for" }, t().forDur(duration(now - b.status_since))),
         el("p", { class: "hero-meta" },
           el("span", { class: `live${fresh ? "" : " stale"}`, "aria-hidden": "true" }),
-          el("span", {}, b.updated_at ? t().sensorUpdated(ago(b.updated_at, now)) : t().sensorNever),
+          el("span", { id: "reported" }, b.updated_at ? t().sensorUpdated(ago(b.updated_at, now)) : t().sensorNever),
           b.status_since && el("span", {}, `· ${t().sinceAt(clock(b.status_since, now))}`),
         ),
       ),
@@ -124,7 +148,7 @@ function render() {
 
   if (history === null) return;
 
-  main.append(facts(now));
+  const factsNode = facts(now);
 
   // Last 24 hours, with Kyiv clock times under it.
   const day = bar(now - 86_400, now, now, t().last24h);
@@ -142,7 +166,7 @@ function render() {
   nowTick.style.left = "100%";
   ticks.push(nowTick);
   const off24 = offSeconds(day.segs);
-  main.append(el("section", { class: "panel" },
+  right.append(el("section", { class: "panel" },
     el("div", { class: "panel-head" },
       el("h2", {}, t().last24h),
       el("p", {}, off24 > 0 ? t().offTotal(duration(off24)) : t().noOutages),
@@ -166,12 +190,12 @@ function render() {
       el("span", { class: "day-off" }, off > 0 ? duration(off) : "—"),
     ));
   }
-  main.append(el("section", { class: "panel" },
+  right.append(el("section", { class: "panel" },
     el("div", { class: "panel-head" }, el("h2", {}, t().last7d)),
     el("div", { class: "days" },
       el("div", { class: "day day-head", "aria-hidden": "true" }, el("span", {}), el("span", {}), el("span", { class: "day-off" }, t().offColumn)),
       rows),
-  ));
+  ), factsNode);
 }
 
 function legend() {
@@ -188,30 +212,17 @@ async function refresh() {
     return render();
   }
   try {
-    const [list, hist] = await Promise.all([fetchBuildings(), fetchHistory(slug)]);
+    const [list, hist] = await Promise.all([fetchBuildings([slug]), fetchHistory(slug)]);
     building = list.buildings.find((b) => b.slug === slug) ?? null;
     history = hist;
     state = building === null ? "missing" : "ready";
   } catch {
     state = "error";
   }
-  render();
-  if (DEMO) setDemoActions(demoButton);
+  render(false);
 }
 
-/** Demo only: switches this building's power to show the day/night change. */
-function demoButton() {
-  if (!building) return null;
-  return el("button", {
-    class: "button button-small", type: "button", id: "demo-toggle",
-    onclick: async () => {
-      await demoToggle(slug);
-      await refresh();
-      document.getElementById("demo-toggle")?.focus();
-    },
-  }, statusKey(building) === "on" ? t().demoOff : t().demoOn);
-}
-
-setupLanguage(render);
+setupLanguage(() => render());
+startSkyline(document.getElementById("city"));
 poll(refresh);
 registerServiceWorker();

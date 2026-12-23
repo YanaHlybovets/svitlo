@@ -1,5 +1,5 @@
 ---
-description: Svitlo shows Kyiv residents whether their building has electricity right now. The page is a warm paper "day" when the building has power and a deep blue "night" when it doesn't; one lamp yellow carries "power on" in both. The motif is a window with four panes, lit or dark. Unbounded for the big answers, Onest for everything else.
+description: Svitlo shows Kyiv residents whether their building has electricity right now. The page is a warm paper "day" when the building has power and a near-black blacked-out "night" when it doesn't; one lamp yellow carries "power on" in both. The motif is a window you can see into (a room lit by a lamp, or dark with a candle), set in a 3D apartment tower in front of a drawn Kyiv skyline. Full-screen on desktop. Unbounded for the big answers, Onest for everything else.
 colors:
   day:
     bg: "#f6f1e6"
@@ -10,24 +10,26 @@ colors:
     line: "#e4dccb"
     lamp: "#f5b400"        # power on, lit window
     lamp-ink: "#2b2000"
-    dark: "#26304a"        # no power: pills and timeline
-    pane-off: "#2c3650"    # dark window pane
-    frame: "#2b2720"       # window frame, building wall
+    dark: "#2c2e34"        # no power: pills and timeline
+    room-off: "#2a2b30"    # a dark room behind the glass
+    frame: "#3a342b"       # window frames
+    wall: "#e8decb"        # tower concrete (side #cbbda3, roof #f3ecdf)
     nodata: "#d6cfc0"
     focus: "#9a6400"
     flicker: "#d2462f"     # short drop tick
   night:
-    bg: "#0c1120"
-    surface: "#141a2d"
-    sunk: "#1b2238"
-    ink: "#eef0f7"
-    muted: "#9ba4bb"
-    line: "#252d45"
+    bg: "#08090b"
+    surface: "#111215"
+    sunk: "#16171b"
+    ink: "#f2f0ea"
+    muted: "#9b998f"
+    line: "#23252a"
     lamp: "#ffc93d"
-    dark: "#3c4767"
-    pane-off: "#121829"
-    frame: "#262e45"
-    nodata: "#5f6370"
+    dark: "#3d4048"
+    room-off: "#0b0c0e"
+    frame: "#2a2b30"
+    wall: "#1b1c20"        # side #121316, roof #26272c
+    nodata: "#6e6a5e"
     focus: "#ffc93d"
     flicker: "#ff7a5c"
 typography:
@@ -35,7 +37,7 @@ typography:
   text: "Onest (variable, 400–650), 16.5px / 1.55; tabular numbers only on times, durations and figures (addresses keep normal figures)."
   license: "Both SIL OFL, self-hosted woff2 (Cyrillic + Latin) in web/assets/fonts and admin/fonts with OFL.txt."
 spacing:
-  page: "max 52rem (admin 68rem), 20px side padding, 16px under 560px"
+  page: "full width; side gutter clamp(16px, 4.2vw, 72px) (admin max 68rem)"
   radius: "18px cards, 999px pills and buttons, 10px timeline bars"
 ---
 
@@ -52,21 +54,23 @@ spacing:
 
 ## Components
 
-- **Window** (`lightWindow()` in `common.js`): frame + four panes. Lit panes are lamp yellow (top two lighter), dark panes navy with one moon-glint pane. When the status flips while watching, panes flick on one after another (`.hero.switched`).
-- **Opening** (home): question, lede, search and the spotlight on the left; the building facade on the right (stacked under 900px).
-- **Facade** (home): every building is one window in a wall with a roof line; a link labelled with address and status, and a caption naming the hovered or focused window. Starred buildings get a lamp-yellow outline.
+- **Stage** (home): fills the first screen on desktop. Left: the headline (words rise in; the question mark is lamp yellow, drops in and swings), lede, search, spotlight or hint, on a soft patch of page colour. Right: the tower. Behind both, the skyline. Stacked under 900px.
+- **Skyline** (`skyline.js`, canvas): three depth layers of Kyiv blocks with rooftop tanks and masts; sun by day, a thin moon and stars at night (moon only on wide screens). Windows switch every 0.7 s; layers shift with the pointer and the scroll; colours fade with the theme. Paused off screen; drawn once and still with reduced motion. Also a faded band behind the building page.
+- **Tower** (CSS 3D): front, side and roof faces, `rotateX(-7deg) rotateY(-26deg)`, tilts up to ±8° towards the pointer, floats. Each building in the network is one window (a link); spare cells on the last floor are plain windows; ground floor with a door and a lamp. A caption names the hovered or focused window. Windows update in place, so their motion never restarts.
+- **Window** (`lightWindow()`): frame, room, two curtains, sash, glass. Lit: warm lamp light fills the room, curtains glow and sway, light spills outside (more at night, `--glow`). Dark: a cold sky reflection on the glass. No data: frosted grey; maintenance: stripes. On a change while watching: flickers on (`.just-on`) or fades out (`.just-off`). Hover sweeps a reflection across the glass.
+- **Big window** (building page hero): the same plus a hanging lamp with a beam, and a candle with a moving flame on the sill when the power is out.
 - **Spotlight** (home): the first starred address, big. With nothing starred, a one-line hint explains the star and the night theme.
-- **Rows** (home): "Мої адреси", then "Усі адреси"; buildings without power first. Address, status pill, "district · since … · duration", star. Two columns from 900px. No cards.
-- **Hero** (building page): window + status word in Unbounded + "уже 1 год 48 хв" + live dot with when the sensor last reported.
-- **Facts**: three hairline-separated figures derived from the 7-day history only (total off, number of outages, longest).
-- **Timelines**: 24 h bar with ticks on Kyiv 00/06/12/18 h and a "now" mark; the unfinished part of today is faint hatching; 7 rows by Kyiv day. They draw in from the left with a scroll-driven animation (`animation-timeline: view()`), static where unsupported.
-- **Pill** status: shape + word + colour (a filled block for on, an outlined block for off), never colour alone.
-- **Buttons**: ink pills; hover lifts 1px, press scales to 0.96 with a spring; the star pops when toggled. `touch-action: manipulation`.
-- **Demo bar**: slim ink pill fixed at the bottom saying the data is invented, a "Справжні дані" exit, and on building pages a power switch. On the first demo visit one building without power is starred, so the night theme shows at once.
+- **Rows** (home): "Мої адреси", then "Усі адреси"; buildings without power first. Address, status pill, "district · since … · duration", star. Two columns from 900px, three from 1440px. Rise in once.
+- **Building page**: two columns from 1040px. Left (sticky): title, hero, Telegram button, facts. Right: timelines.
+- **Facts**: three hairline-separated figures derived from the 7-day history only.
+- **Timelines**: 24 h bar with ticks on Kyiv 00/06/12/18 h and a "now" mark; 7 rows by Kyiv day with a "без світла" column; the unfinished part of today is faint hatching. Scroll-driven draw-in.
+- **Pill** status: shape + word + colour, never colour alone.
+- **Buttons**: ink pills with a light sweep on hover, lift 2px, press to 0.95 with a spring; the star spins and pops.
+- **Demo** (`?demo`): invented data that changes by itself (one building every 6–13 s, the visitor's buildings more often). A small ink note bottom-left says so. No link out of the demo; the real site's footer links to it. One dark building starred on the first visit.
 
 ## Motion
 
-One signature moment: day ↔ night with the panes lighting up. Everything else is small (button press, star pop, row hover shift, timeline draw-in). All motion is disabled under `prefers-reduced-motion`.
+Signature: day ↔ night, with windows flickering on or fading out. Around it: the skyline's windows, the tower's tilt and float, swaying curtains, the candle, the swinging question mark, button and star feedback, rows and timelines drawing in. All of it stops under `prefers-reduced-motion` (the skyline is drawn once, still).
 
 ## Do
 
@@ -76,7 +80,7 @@ One signature moment: day ↔ night with the panes lighting up. Everything else 
 
 ## Don't
 
-- Emoji as status icons, glow everywhere, gradients beyond the lit pane.
+- Emoji as status icons; blue in the night palette; glow anywhere but lit windows and the lamp yellow.
 - Colour-only status.
 - Inline styles or scripts (CSP is `'self'` only); build DOM with text nodes.
 - A third font family.

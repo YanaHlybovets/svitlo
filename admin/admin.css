@@ -7,7 +7,7 @@
 :root {
   color-scheme: light dark;
   --bg: #f6f1e6; --surface: #fffcf5; --sunk: #efe8d9; --ink: #1c1a15; --muted: #6d665a; --line: #e4dccb;
-  --lamp: #f5b400; --lamp-ink: #2b2000; --dark: #26304a; --dark-ink: #f1f2f7;
+  --lamp: #f5b400; --lamp-ink: #2b2000; --dark: #2c2e34; --dark-ink: #f2f0ea;
   --bad: #b8321f; --warn: #c98a00; --good: #2f9e5b; --focus: #9a6400;
   --display: "Unbounded", "Onest", system-ui, sans-serif;
   --text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -15,8 +15,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0c1120; --surface: #141a2d; --sunk: #1b2238; --ink: #eef0f7; --muted: #9ba4bb; --line: #252d45;
-    --lamp: #ffc93d; --lamp-ink: #241a00; --dark: #3c4767; --dark-ink: #eef0f7;
+    --bg: #08090b; --surface: #111215; --sunk: #16171b; --ink: #f2f0ea; --muted: #9b998f; --line: #23252a;
+    --lamp: #ffc93d; --lamp-ink: #241a00; --dark: #3d4048; --dark-ink: #f2f0ea;
     --bad: #ff7a5c; --warn: #ffc93d; --good: #4cc47e; --focus: #ffc93d;
   }
 }

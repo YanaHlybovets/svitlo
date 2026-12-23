@@ -90,10 +90,27 @@ function data(now) {
   return state;
 }
 
-/** Same shape as GET /api/v1/buildings. */
-export function demoBuildings(now) {
+// Live changes: every 6–13 s one building's power goes off or comes back.
+// The buildings the visitor is looking at (this page, starred ones) change more often.
+let nextChangeAt = 0;
+
+function tick(now, preferred) {
+  if (nextChangeAt === 0) nextChangeAt = now + 5;
+  if (now < nextChangeAt) return;
+  nextChangeAt = now + 6 + Math.floor(Math.random() * 8);
   const d = data(now);
-  for (const b of d.buildings) if (b.status !== "no_data") b.updated_at = Math.max(b.updated_at, now - 45);
+  const live = d.buildings.filter((b) => !b.maintenance && (b.status === "on" || b.status === "off"));
+  const focus = live.filter((b) => preferred.includes(b.slug));
+  const pool = focus.length > 0 && Math.random() < 0.45 ? focus : live;
+  const b = pool[Math.floor(Math.random() * pool.length)];
+  if (b) flip(d, b.slug, now);
+}
+
+/** Same shape as GET /api/v1/buildings. `preferred`: slugs that should change more often. */
+export function demoBuildings(now, preferred = []) {
+  const d = data(now);
+  tick(now, preferred);
+  for (const b of d.buildings) if (b.status !== "no_data") b.updated_at = Math.max(b.updated_at, now - 3 - Math.floor(Math.random() * 20));
   return { buildings: d.buildings, generated_at: now };
 }
 
@@ -104,9 +121,7 @@ export function demoHistory(slug, now) {
   return { slug, days: 7, from: now - 7 * DAY, to: now, events: h.events, flickers: h.flickers };
 }
 
-/** Demo only: flips a building's power right now, so both themes can be tried. */
-export function demoToggle(slug, now) {
-  const d = data(now);
+function flip(d, slug, now) {
   const b = d.buildings.find((x) => x.slug === slug);
   const h = d.histories[slug];
   if (!b || !h) return;
@@ -114,5 +129,5 @@ export function demoToggle(slug, now) {
   const last = h.events.at(-1);
   if (last) last.ended_at = now;
   h.events.push({ status: next, started_at: now, ended_at: null });
-  Object.assign(b, { status: next, status_since: now, maintenance: false, updated_at: now });
+  Object.assign(b, { status: next, status_since: now, updated_at: now });
 }

@@ -21,14 +21,16 @@
     <button id="lang-switch" class="lang" type="button" aria-label="Switch to English">EN</button>
   </header>
   <div id="demo-banner" class="demo-banner" hidden></div>
+  <div class="city-band" aria-hidden="true"><canvas id="city"></canvas></div>
   <main id="main" class="page"><p class="muted">Завантаження…</p></main>
   <p id="announce" class="visually-hidden" aria-live="polite"></p>
   <footer class="site-footer">
     <p data-i18n="footerSource">Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.</p>
     <nav aria-label="Посилання">
       <a href="https://t.me/yhLightBot" rel="noopener" data-i18n="footerBot">Telegram-бот</a>
-      <a href="/?demo" data-i18n="footerDemo">Приклад із даними</a>
+      <a href="/?demo" data-i18n="footerDemo" data-hide-in-demo>Приклад із даними</a>
       <a href="https://github.com/YanaHlybovets/svitlo" rel="noopener" data-i18n="footerCode">Код проєкту</a>
+      <button id="motion-toggle" class="link-button" type="button" aria-pressed="false">Зупинити рух</button>
     </nav>
   </footer>
 </body>
