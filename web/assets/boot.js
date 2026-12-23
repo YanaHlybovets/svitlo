@@ -9,5 +9,6 @@
   try {
     var saved = localStorage.getItem(key);
     if (saved === "off" || saved === "on") root.dataset.power = saved;
+    if (localStorage.getItem("svitlo.still") === "1") root.classList.add("still");
   } catch (e) { /* storage blocked: start in day */ }
 })();

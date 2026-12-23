@@ -3,10 +3,9 @@
 
 export const API = "/api/v1";
 export const BOT = "https://t.me/yhLightBot";
-export const POLL_MS = 60_000;
-
-/** ?demo shows invented sample buildings (assets/demo.js) instead of the API. */
+/** ?demo shows invented sample buildings (assets/demo.js) instead of the API; they change by themselves. */
 export const DEMO = new URLSearchParams(location.search).has("demo");
+export const POLL_MS = DEMO ? 3_000 : 60_000;
 
 // ---------- storage (may be unavailable: private mode, blocked site data) ----------
 
@@ -38,7 +37,9 @@ function saveRaw(key, value) {
 const TEXT = {
   uk: {
     skip: "До основного змісту",
-    introTitle: "Чи є світло у вашому будинку",
+    motionStop: "Зупинити рух",
+    motionStart: "Увімкнути рух",
+    introTitle: "Чи є світло у вашому будинку?",
     introLede: "Датчик стоїть у самому будинку й бачить, чи є напруга в мережі. Це не графік відключень, а те, що відбувається зараз.",
     searchLabel: "Пошук адреси",
     searchPlaceholder: "Наприклад, Ревуцького 54а…",
@@ -88,10 +89,7 @@ const TEXT = {
     unit: { d: "д", h: "год", m: "хв", s: "с" },
     langSwitch: "EN",
     langSwitchLabel: "Switch to English",
-    demoNote: "Приклад: будинки й відключення вигадані.",
-    demoExit: "Справжні дані",
-    demoOff: "Вимкнути світло",
-    demoOn: "Увімкнути світло",
+    demoNote: "Приклад: дані вигадані й змінюються самі",
     districts: {
       darnytskyi: "Дарницький", desnianskyi: "Деснянський", dniprovskyi: "Дніпровський", holosiivskyi: "Голосіївський",
       obolonskyi: "Оболонський", pecherskyi: "Печерський", podilskyi: "Подільський", shevchenkivskyi: "Шевченківський",
@@ -101,7 +99,9 @@ const TEXT = {
   },
   en: {
     skip: "Skip to content",
-    introTitle: "Is the power on in your building",
+    motionStop: "Stop motion",
+    motionStart: "Start motion",
+    introTitle: "Is the power on in your building?",
     introLede: "A sensor in the building itself sees whether the mains are live. Not an outage schedule: what is happening right now.",
     searchLabel: "Search for an address",
     searchPlaceholder: "For example, Revutskoho 54a…",
@@ -151,10 +151,7 @@ const TEXT = {
     unit: { d: "d", h: "h", m: "min", s: "s" },
     langSwitch: "УКР",
     langSwitchLabel: "Перейти на українську",
-    demoNote: "Sample: invented buildings and outages.",
-    demoExit: "Real data",
-    demoOff: "Switch power off",
-    demoOn: "Switch power on",
+    demoNote: "Sample: invented data that changes by itself",
     districts: {
       darnytskyi: "Darnytskyi", desnianskyi: "Desnianskyi", dniprovskyi: "Dniprovskyi", holosiivskyi: "Holosiivskyi",
       obolonskyi: "Obolonskyi", pecherskyi: "Pecherskyi", podilskyi: "Podilskyi", shevchenkivskyi: "Shevchenkivskyi",
@@ -175,6 +172,8 @@ export function setupLanguage(onChange) {
       const value = t()[node.dataset.i18n];
       if (typeof value === "string") node.textContent = value;
     }
+    for (const node of document.querySelectorAll("[data-i18n-words]")) headline(node, t()[node.dataset.i18nWords]);
+    for (const node of document.querySelectorAll("[data-hide-in-demo]")) node.hidden = DEMO;
     for (const node of document.querySelectorAll("[data-i18n-placeholder]")) {
       node.placeholder = t()[node.dataset.i18nPlaceholder];
     }
@@ -184,8 +183,20 @@ export function setupLanguage(onChange) {
       sw.setAttribute("aria-label", t().langSwitchLabel);
     }
     for (const a of document.querySelectorAll("a[data-keep-demo]")) a.href = link(a.getAttribute("href"));
+    const still = document.documentElement.classList.contains("still");
+    const mt = document.getElementById("motion-toggle");
+    if (mt) {
+      mt.textContent = still ? t().motionStart : t().motionStop;
+      mt.setAttribute("aria-pressed", still ? "true" : "false");
+    }
     renderDemoBanner();
   };
+  // Everything that moves by itself (curtains, candle, tower, skyline) can be stopped and stays stopped.
+  document.getElementById("motion-toggle")?.addEventListener("click", () => {
+    const still = document.documentElement.classList.toggle("still");
+    saveRaw("svitlo.still", still ? "1" : "0");
+    apply();
+  });
   document.getElementById("lang-switch")?.addEventListener("click", () => {
     lang = lang === "uk" ? "en" : "uk";
     save("svitlo.lang", lang);
@@ -195,24 +206,24 @@ export function setupLanguage(onChange) {
   apply();
 }
 
-let demoActions = null;
-/** Building page puts its demo-only buttons into the banner. */
-export function setDemoActions(fn) {
-  demoActions = fn;
-  renderDemoBanner();
-}
+/** The demo says, always, that its data is invented. No link out of the demo. */
 function renderDemoBanner() {
   const slot = document.getElementById("demo-banner");
   if (!slot) return;
   slot.hidden = !DEMO;
-  if (!DEMO) return;
-  slot.replaceChildren(el("div", { role: "note" },
-    el("span", {}, el("strong", {}, t().demoNote)),
-    el("span", { class: "demo-actions" },
-      demoActions?.(),
-      el("a", { class: "button button-ghost button-small", href: "/" }, t().demoExit),
-    ),
-  ));
+  if (DEMO) slot.replaceChildren(el("p", { role: "note" }, el("span", { class: "demo-dot", "aria-hidden": "true" }), t().demoNote));
+}
+
+/** A headline set word by word (each rises in turn), with the question mark as a lamp. */
+function headline(node, text) {
+  const q = text.endsWith("?");
+  const words = (q ? text.slice(0, -1) : text).split(" ");
+  node.replaceChildren(...words.map((w, i) => {
+    const span = el("span", { class: "word" }, el("span", {}, w + (i < words.length - 1 ? " " : "")));
+    span.style.setProperty("--i", String(i));
+    return span;
+  }), q ? el("span", { class: "qmark", "aria-hidden": "true" }, "?") : "");
+  node.setAttribute("aria-label", text);
 }
 
 /** Keeps ?demo on links inside the site. */
@@ -223,7 +234,7 @@ export function link(path) {
 
 // ---------- day / night ----------
 
-const THEME_COLOR = { on: "#f6f1e6", off: "#0c1120" };
+const THEME_COLOR = { on: "#f6f1e6", off: "#08090b" };
 
 /** Day when the power is on (or unknown), night when it's off. `scope` names what the page follows. */
 export function setPower(status, scope = "") {
@@ -376,8 +387,8 @@ export async function getJSON(path) {
 
 const demo = DEMO ? import("./demo.js") : null;
 
-export async function fetchBuildings() {
-  if (demo) return (await demo).demoBuildings(nowS());
+export async function fetchBuildings(preferred = []) {
+  if (demo) return (await demo).demoBuildings(nowS(), preferred);
   return getJSON(`${API}/buildings`);
 }
 
@@ -385,10 +396,6 @@ export async function fetchBuildings() {
 export async function fetchHistory(slug) {
   if (demo) return (await demo).demoHistory(slug, nowS());
   return getJSON(`${API}/buildings/${slug}/history?days=7`).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
-}
-
-export async function demoToggle(slug) {
-  if (demo) (await demo).demoToggle(slug, nowS());
 }
 
 /** Runs `fn` now and every POLL_MS while the tab is visible; at once when it becomes visible again. */
@@ -452,10 +459,33 @@ export function icon(name, cls = "") {
   return svg;
 }
 
-/** The window motif: four panes, lit or dark by the status class on a parent. */
-export function lightWindow() {
-  return el("span", { class: "window", "aria-hidden": "true" },
-    el("span", { class: "pane" }), el("span", { class: "pane" }), el("span", { class: "pane" }), el("span", { class: "pane" }));
+/**
+ * A window you can see into: the room (lit by a lamp or dark), curtains, the frame and
+ * a glass reflection. `big` adds a hanging lamp and, for the dark, a candle on the sill.
+ * Lit or dark comes from the status class on a parent; all decoration, so aria-hidden.
+ */
+export function lightWindow(big = false) {
+  return el("span", { class: `window${big ? " window-big" : ""}`, "aria-hidden": "true" },
+    el("span", { class: "room" },
+      big && el("span", { class: "lamp" }, el("span", { class: "cord" }), el("span", { class: "shade" }), el("span", { class: "bulb" }), el("span", { class: "beam" })),
+    ),
+    el("span", { class: "curtain curtain-l" }),
+    el("span", { class: "curtain curtain-r" }),
+    el("span", { class: "sash" }),
+    el("span", { class: "shine" }),
+    big && el("span", { class: "candle" }, el("span", { class: "flame" })),
+  );
+}
+
+/**
+ * Rebuilds a region without losing keyboard focus: the focused element's data-key
+ * is found again in the new content and focused.
+ */
+export function keepFocus(container, rebuild) {
+  const active = document.activeElement;
+  const key = active && container.contains(active) ? active.dataset.key : null;
+  rebuild();
+  if (key) container.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
 
 /** Star toggle shared by the list and the building page. */
@@ -463,7 +493,7 @@ export function starButton(b, isStarred, onToggle, extraClass = "") {
   const label = `${isStarred ? t().unstar : t().star}: ${shortAddress(b)}`;
   return el("button", {
     class: `star ${extraClass}`, type: "button", "aria-pressed": isStarred ? "true" : "false",
-    "aria-label": label, title: isStarred ? t().unstar : t().star, "data-star": b.slug,
+    "aria-label": label, title: isStarred ? t().unstar : t().star, "data-star": b.slug, "data-key": `star:${b.slug}`,
     onclick: () => { toggleStar(b.slug); onToggle(b.slug); },
   }, icon("star"));
 }

@@ -2,7 +2,14 @@
 
 Real-time electricity status for apartment buildings in Kyiv, with Telegram alerts within about a minute when power goes off or comes back.
 
-> **Status:** Phase 0 (project setup). Pilot building: Revutskogo 54a.
+> **Status:** live pilot. Pilot building: Revutskogo 54a.
+
+| | Link |
+|---|---|
+| Website (real data) | https://svitlo.yanasworks.com |
+| Demo (invented data that changes by itself) | https://svitlo.yanasworks.com/?demo |
+| Admin panel (Cloudflare Access login) | https://svitlo-admin.yanasworks.com |
+| Telegram bot | https://t.me/yhLightBot |
 
 ## How it works
 
