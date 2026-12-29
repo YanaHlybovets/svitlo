@@ -149,7 +149,10 @@ async function onText(ctx: Ctx, text: string): Promise<void> {
 
     switch (command) {
       case "/start":
-        return arg.startsWith("b_") ? subscribeBySlug(ctx, arg.slice(2)) : welcome(ctx);
+        // Deep links from the website: t.me/<bot>?start=b_<slug> subscribes, ?start=req asks for a sensor.
+        if (arg.startsWith("b_")) return subscribeBySlug(ctx, arg.slice(2));
+        if (arg === "req") return askForSensor(ctx);
+        return welcome(ctx);
       case "/add":
         return askAddress(ctx);
       case "/my":
@@ -311,6 +314,12 @@ async function setPending(ctx: Ctx, pending: UserRow["pending"]): Promise<void> 
   ctx.user.pending = pending;
 }
 
+/** "I want a sensor in my building": the next message is the address. */
+async function askForSensor(ctx: Ctx): Promise<void> {
+  await setPending(ctx, "request");
+  await send(ctx, t(ctx).askRequest, [[button(t(ctx).cancel, "x")]]);
+}
+
 async function saveRequest(ctx: Ctx, text: string): Promise<void> {
   if (text.length > MAX_REQUEST_CHARS) return send(ctx, t(ctx).requestTooLong);
   await setPending(ctx, null);
@@ -349,8 +358,7 @@ async function onButton(ctx: Ctx, data: string): Promise<string | undefined> {
       await showSettings(ctx);
       return;
     case "req":
-      await setPending(ctx, "request");
-      await send(ctx, t(ctx).askRequest, [[button(t(ctx).cancel, "x")]]);
+      await askForSensor(ctx);
       return;
     case "x":
       await show(ctx, t(ctx).cancelled);

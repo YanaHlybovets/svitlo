@@ -3,6 +3,8 @@
 
 export const API = "/api/v1";
 export const BOT = "https://t.me/yhLightBot";
+/** Opens the bot straight at "type the address where you want a sensor". */
+export const BOT_REQUEST = `${BOT}?start=req`;
 /** ?demo shows invented sample buildings (assets/demo.js) instead of the API; they change by themselves. */
 export const DEMO = new URLSearchParams(location.search).has("demo");
 export const POLL_MS = DEMO ? 3_000 : 60_000;
@@ -37,6 +39,40 @@ function saveRaw(key, value) {
 const TEXT = {
   uk: {
     skip: "До основного змісту",
+    pageTitle: "Чи є світло у вашому будинку зараз · Світло, Київ",
+    navAddresses: "Адреси",
+    navHow: "Як це працює",
+    navFaq: "Питання",
+    navWant: "Хочу датчик",
+    ctaLead: "Немає вашого будинку?",
+    resultsCount: (n) => `Знайдено: ${n}`,
+    resultsMore: (n) => `і ще ${n} у списку нижче`,
+    noResultsText: "Датчика тут ще немає. Залиште запит у Telegram-боті: напишіть адресу, і ми спробуємо його поставити.",
+    howTitle: "Як це працює",
+    how1Title: "Датчик у будинку",
+    how1Text: "Невелика плата з власним акумулятором і мобільним зв’язком. Живиться від звичайної розетки в одній із квартир.",
+    how2Title: "Бачить саму мережу",
+    how2Text: "Щохвилини, а при зміні одразу, повідомляє, чи є напруга. Без світла працює від акумулятора, тож відрізняє «немає світла» від «немає інтернету».",
+    how3Title: "Пише вам у Telegram",
+    how3Text: "Бот надсилає сповіщення приблизно за хвилину після того, як світло зникло або з’явилося.",
+    reqTitle: "Хочу датчик у своєму будинку",
+    reqText: "Датчики з’являються там, де мешканці про них просять. Напишіть боту адресу будинку.",
+    req1: "Потрібна одна вільна розетка в будь-якій квартирі будинку.",
+    req2: "Ми ніде не показуємо, в якій квартирі стоїть датчик.",
+    req3: "Статус бачать усі на сайті, сповіщення приходять у Telegram.",
+    reqButton: "Залишити запит у Telegram",
+    faqTitle: "Питання",
+    faq1q: "Чим це відрізняється від графіків відключень?",
+    faq1a: "Графік каже, коли світло можуть вимкнути. Датчик показує, чи є світло у вашому будинку саме зараз.",
+    faq2q: "Що, як у будинку зник інтернет?",
+    faq2a: "Датчик має власний мобільний зв’язок і акумулятор, тож не залежить від роутера й провайдера, які часто вимикаються разом зі світлом.",
+    faq3q: "Як швидко приходять сповіщення?",
+    faq3a: "Зазвичай приблизно за хвилину після того, як світло зникло або з’явилося.",
+    faq4q: "Це сервіс ДТЕК?",
+    faq4a: "Ні. Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.",
+    faq5q: "Потрібна реєстрація?",
+    faq5a: "Ні. Сайт працює без реєстрації й cookies. Ваші адреси зберігаються лише у вашому браузері.",
+    addressesTitle: "Будинки з датчиками",
     motionStop: "Зупинити рух",
     motionStart: "Увімкнути рух",
     introTitle: "Чи є світло у вашому будинку?",
@@ -47,7 +83,9 @@ const TEXT = {
     blockCount: (on, off) => [["Світло є: ", on], [" · Немає: ", off]],
     myAddresses: "Мої адреси",
     allAddresses: "Усі адреси",
-    starHint: "Позначте свій будинок зірочкою: він з’явиться тут, а сторінка темнішатиме, коли в ньому зникне світло.",
+    starHint: "Позначте свій будинок зірочкою: він з’явиться вгорі, а сторінка темнішатиме, коли в ньому зникне світло.",
+    faqMore: "Ще питання?",
+    faqBot: "Напишіть боту",
     noResults: "Такої адреси ще немає.",
     wantSensor: "Хочу датчик у своєму будинку",
     loading: "Завантаження…",
@@ -89,7 +127,6 @@ const TEXT = {
     unit: { d: "д", h: "год", m: "хв", s: "с" },
     langSwitch: "EN",
     langSwitchLabel: "Switch to English",
-    demoNote: "Приклад: дані вигадані й змінюються самі",
     districts: {
       darnytskyi: "Дарницький", desnianskyi: "Деснянський", dniprovskyi: "Дніпровський", holosiivskyi: "Голосіївський",
       obolonskyi: "Оболонський", pecherskyi: "Печерський", podilskyi: "Подільський", shevchenkivskyi: "Шевченківський",
@@ -99,6 +136,40 @@ const TEXT = {
   },
   en: {
     skip: "Skip to content",
+    pageTitle: "Is the power on in your building right now · Svitlo, Kyiv",
+    navAddresses: "Addresses",
+    navHow: "How it works",
+    navFaq: "Questions",
+    navWant: "Get a sensor",
+    ctaLead: "Your building isn’t here?",
+    resultsCount: (n) => `Found: ${n}`,
+    resultsMore: (n) => `and ${n} more in the list below`,
+    noResultsText: "There’s no sensor here yet. Leave a request in the Telegram bot: send the address, and we’ll try to install one.",
+    howTitle: "How it works",
+    how1Title: "A sensor in the building",
+    how1Text: "A small board with its own battery and mobile connection. It runs from an ordinary socket in one of the flats.",
+    how2Title: "It watches the mains",
+    how2Text: "Every minute, and at once when something changes, it reports whether there is power. On battery during a blackout, it tells “no power” apart from “no internet”.",
+    how3Title: "It messages you in Telegram",
+    how3Text: "The bot sends an alert about a minute after the power goes off or comes back.",
+    reqTitle: "I want a sensor in my building",
+    reqText: "Sensors go where residents ask for them. Send the bot your building’s address.",
+    req1: "It needs one free socket in any flat in the building.",
+    req2: "We never show which flat hosts the sensor.",
+    req3: "Everyone sees the status on the site; alerts come in Telegram.",
+    reqButton: "Leave a request in Telegram",
+    faqTitle: "Questions",
+    faq1q: "How is this different from outage schedules?",
+    faq1a: "A schedule says when the power may be cut. The sensor shows whether your building has power right now.",
+    faq2q: "What if the building loses internet?",
+    faq2a: "The sensor has its own mobile connection and battery, so it doesn’t depend on the router or the provider, which often go down with the power.",
+    faq3q: "How fast are the alerts?",
+    faq3a: "Usually about a minute after the power goes off or comes back.",
+    faq4q: "Is this a DTEK service?",
+    faq4a: "No. The data comes from a sensor in the building itself, not from DTEK schedules.",
+    faq5q: "Do I need to sign up?",
+    faq5a: "No. The site works without an account or cookies. Your addresses are kept only in your browser.",
+    addressesTitle: "Buildings with a sensor",
     motionStop: "Stop motion",
     motionStart: "Start motion",
     introTitle: "Is the power on in your building?",
@@ -109,7 +180,9 @@ const TEXT = {
     blockCount: (on, off) => [["Power on: ", on], [" · Off: ", off]],
     myAddresses: "My addresses",
     allAddresses: "All addresses",
-    starHint: "Star your building: it shows up here, and this page goes dark when your building loses power.",
+    starHint: "Star your building: it shows up at the top, and this page goes dark when your building loses power.",
+    faqMore: "More questions?",
+    faqBot: "Message the bot",
     noResults: "No such address yet.",
     wantSensor: "I want a sensor in my building",
     loading: "Loading…",
@@ -151,7 +224,6 @@ const TEXT = {
     unit: { d: "d", h: "h", m: "min", s: "s" },
     langSwitch: "УКР",
     langSwitchLabel: "Перейти на українську",
-    demoNote: "Sample: invented data that changes by itself",
     districts: {
       darnytskyi: "Darnytskyi", desnianskyi: "Desnianskyi", dniprovskyi: "Dniprovskyi", holosiivskyi: "Holosiivskyi",
       obolonskyi: "Obolonskyi", pecherskyi: "Pecherskyi", podilskyi: "Podilskyi", shevchenkivskyi: "Shevchenkivskyi",
@@ -164,7 +236,7 @@ const TEXT = {
 export let lang = load("svitlo.lang", "uk") === "en" ? "en" : "uk";
 export const t = () => TEXT[lang];
 
-/** Fills elements marked data-i18n="key", wires the language switch and the demo banner. */
+/** Fills elements marked data-i18n="key" and wires the language switch. */
 export function setupLanguage(onChange) {
   const apply = () => {
     document.documentElement.lang = lang;
@@ -189,9 +261,9 @@ export function setupLanguage(onChange) {
       mt.textContent = still ? t().motionStart : t().motionStop;
       mt.setAttribute("aria-pressed", still ? "true" : "false");
     }
-    renderDemoBanner();
+    if (document.body.dataset.page === "home") document.title = t().pageTitle;
   };
-  // Everything that moves by itself (curtains, candle, tower, skyline) can be stopped and stays stopped.
+  // Everything that moves by itself (the lamp, curtains, candle, skyline) can be stopped and stays stopped.
   document.getElementById("motion-toggle")?.addEventListener("click", () => {
     const still = document.documentElement.classList.toggle("still");
     saveRaw("svitlo.still", still ? "1" : "0");
@@ -204,14 +276,6 @@ export function setupLanguage(onChange) {
     onChange();
   });
   apply();
-}
-
-/** The demo says, always, that its data is invented. No link out of the demo. */
-function renderDemoBanner() {
-  const slot = document.getElementById("demo-banner");
-  if (!slot) return;
-  slot.hidden = !DEMO;
-  if (DEMO) slot.replaceChildren(el("p", { role: "note" }, el("span", { class: "demo-dot", "aria-hidden": "true" }), t().demoNote));
 }
 
 /** A headline set word by word (each rises in turn), with the question mark as a lamp. */

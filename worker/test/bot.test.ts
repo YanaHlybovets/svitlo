@@ -235,6 +235,16 @@ describe("bot", () => {
     expect(tg.buttons()).toEqual(["s:1"]);
   });
 
+  it("asks for a sensor straight from the website link", async () => {
+    const tg = fakeTelegram();
+    await handleUpdate(text("/start req"), env, tg.client, NOW);
+    expect(tg.buttons()).toEqual(["x"]);
+    await handleUpdate(text("Патона 12"), env, tg.client, NOW);
+    const row = await env.DB.prepare("SELECT text FROM building_requests").first<{ text: string }>();
+    expect(row?.text).toBe("Патона 12");
+    expect(tg.last().text).toContain("Дякую!");
+  });
+
   it("limits sensor requests to 3 a day", async () => {
     const tg = fakeTelegram();
     for (let i = 0; i < 5; i++) {

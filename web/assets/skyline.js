@@ -35,7 +35,8 @@ function rng(seed) {
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-export function startSkyline(canvas) {
+/** `sky: false` leaves out the sun, moon and stars (a band of city under the page content). */
+export function startSkyline(canvas, { sky = true } = {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const reduceQuery = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,7 +92,7 @@ export function startSkyline(canvas) {
     ctx.fillRect(0, 0, w, h);
 
     // Sun by day, a thin moon at night, in the upper right (wide screens only, clear of the buttons).
-    if (w > 760) {
+    if (sky && w > 760) {
     const sx = w * 0.82 - px * 3, sy = h * 0.24 - py * 2;
     const sun = mix(P.on.sun, P.off.sun, k);
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, 120);
@@ -112,7 +113,7 @@ export function startSkyline(canvas) {
     }
 
     // Stars, only at night.
-    if (k > 0.05) {
+    if (sky && k > 0.05) {
       const t = performance.now() / 1000;
       for (const [x, y, s, ph] of stars) {
         const a = k * (0.35 + 0.35 * Math.sin(t * 1.3 + ph * 6.28));

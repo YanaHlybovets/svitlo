@@ -1,5 +1,5 @@
 ---
-description: Svitlo shows Kyiv residents whether their building has electricity right now. The page is a warm paper "day" when the building has power and a near-black blacked-out "night" when it doesn't; one lamp yellow carries "power on" in both. The motif is a window you can see into (a room lit by a lamp, or dark with a candle), set in a 3D apartment tower in front of a drawn Kyiv skyline. Full-screen on desktop. Unbounded for the big answers, Onest for everything else.
+description: Svitlo shows Kyiv residents whether their building has electricity right now. The page is a warm paper "day" when the building has power and a near-black blacked-out "night" when it doesn't; one lamp yellow carries "power on" in both. The motif is a real pendant lamp hanging from the top of the screen, lit or dark with the building's power, and windows you can see into (a room lit by a lamp, or dark with a candle), over a drawn Kyiv skyline. The first screen always fits the window. Unbounded for the big answers, Onest for everything else.
 colors:
   day:
     bg: "#f6f1e6"
@@ -54,9 +54,10 @@ spacing:
 
 ## Components
 
-- **Stage** (home): fills the first screen on desktop. Left: the headline (words rise in; the question mark is lamp yellow, drops in and swings), lede, search, spotlight or hint, on a soft patch of page colour. Right: the tower. Behind both, the skyline. Stacked under 900px.
-- **Skyline** (`skyline.js`, canvas): three depth layers of Kyiv blocks with rooftop tanks and masts; sun by day, a thin moon and stars at night (moon only on wide screens). Windows switch every 0.7 s; layers shift with the pointer and the scroll; colours fade with the theme. Paused off screen; drawn once and still with reduced motion. Also a faded band behind the building page.
-- **Tower** (CSS 3D): front, side and roof faces, `rotateX(-7deg) rotateY(-26deg)`, tilts up to ±8° towards the pointer, floats. Each building in the network is one window (a link); spare cells on the last floor are plain windows; ground floor with a door and a lamp. A caption names the hovered or focused window. Windows update in place, so their motion never restarts.
+- **First screen** (home, `.home-hero`): fits the window at any size (headline sized by width and height, `min(6.2vw, 8.6vh)`). Left column only: headline (words rise in; yellow question mark drops in and swings), lede, search, the answer right under the search (matching buildings, or "Такої адреси ще немає"), the starred building or a hint, and the main call to action "Хочу датчик у своєму будинку" (lamp-yellow button, opens the bot at the request step, `?start=req`). With no match the button pulses and becomes the answer. A low skyline band sits under the content, never behind it.
+- **Pendant lamp** (`.pendant`, inline SVG + CSS): enamel dome, brass socket, braided cord from the top edge of the screen, Edison bulb with a filament. Lit (power on): warm glass, bright filament, halo and a soft cone of light; dark (power off): grey glass, cooling filament. Drops in on load with a bounce, settles like a pendulum, then sways slightly; a tap sets it swinging; flickers on when the power returns. Desktop: in the right column, beside the text. Under 900px: small, between the logo and the language button. Never over text.
+- **Skyline** (`skyline.js`, canvas): three depth layers of Kyiv blocks with rooftop tanks and masts. Windows switch every 0.7 s; layers shift with the pointer and the scroll; colours fade with the theme. On the home page a low band under the first screen (`{ sky: false }`, no sun or moon); on the building page a faded band with the sun, or a thin moon and stars. Paused off screen; still with reduced motion.
+- **Home sections** below the first screen: buildings with a sensor (count + list), how it works (three steps; a lamp-yellow signal travels between them), "Хочу датчик у своєму будинку" (what's needed, privacy, button, a lit window), questions (`details`, FAQPage JSON-LD). Header: logo, section links (from 1100px), a small "Хочу датчик" button (from 640px), language.
 - **Window** (`lightWindow()`): frame, room, two curtains, sash, glass. Lit: warm lamp light fills the room, curtains glow and sway, light spills outside (more at night, `--glow`). Dark: a cold sky reflection on the glass. No data: frosted grey; maintenance: stripes. On a change while watching: flickers on (`.just-on`) or fades out (`.just-off`). Hover sweeps a reflection across the glass.
 - **Big window** (building page hero): the same plus a hanging lamp with a beam, and a candle with a moving flame on the sill when the power is out.
 - **Spotlight** (home): the first starred address, big. With nothing starred, a one-line hint explains the star and the night theme.
@@ -66,7 +67,7 @@ spacing:
 - **Timelines**: 24 h bar with ticks on Kyiv 00/06/12/18 h and a "now" mark; 7 rows by Kyiv day with a "без світла" column; the unfinished part of today is faint hatching. Scroll-driven draw-in.
 - **Pill** status: shape + word + colour, never colour alone.
 - **Buttons**: ink pills with a light sweep on hover, lift 2px, press to 0.95 with a spring; the star spins and pops.
-- **Demo** (`?demo`): invented data that changes by itself (one building every 6–13 s, the visitor's buildings more often). A small ink note bottom-left says so. No link out of the demo; the real site's footer links to it. One dark building starred on the first visit.
+- **Demo** (`?demo`): invented data that changes by itself (one building every 6–13 s, the visitor's buildings more often). No note on the page (the owner's choice) and no link out of the demo; the real site's footer links to it as "Приклад із даними". One dark building starred on the first visit.
 
 ## Motion
 
@@ -76,11 +77,12 @@ Signature: day ↔ night, with windows flickering on or fading out. Around it: t
 
 - Show the answer first: status word, then how long, then evidence.
 - Keep numbers with units (`1 год 48 хв` with non-breaking spaces) and times in Kyiv time.
-- Label sample data as sample on every page that shows it.
+- Keep the answer and "Хочу датчик у своєму будинку" on the first screen, and the search answer right under the search.
 
 ## Don't
 
 - Emoji as status icons; blue in the night palette; glow anywhere but lit windows and the lamp yellow.
 - Colour-only status.
-- Inline styles or scripts (CSP is `'self'` only); build DOM with text nodes.
+- Inline styles or scripts (CSP is `'self'` only; the JSON-LD data block is not a script); build DOM with text nodes.
 - A third font family.
+- Cover text with animation or decoration (lamp, light, skyline stay beside or under it).

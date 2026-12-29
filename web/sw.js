@@ -1,6 +1,6 @@
 // Offline support: the pages and last known statuses stay viewable without a
 // connection. API responses are always fetched fresh first.
-const CACHE = "svitlo-v3";
+const CACHE = "svitlo-v4";
 const SHELL = ["/", "/b", "/assets/app.css", "/assets/common.js", "/assets/home.js", "/assets/building.js", "/assets/boot.js", "/assets/demo.js", "/assets/skyline.js", "/assets/fonts/onest-cyrillic-wght-normal.woff2", "/assets/fonts/unbounded-cyrillic-wght-normal.woff2", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
