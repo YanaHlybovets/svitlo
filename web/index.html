@@ -4,6 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f1e6">
+  <title>Чи є світло у вашому будинку зараз · Світло, Київ</title>
+  <meta name="description" content="Чи є світло у вашому будинку в Києві прямо зараз: статус від датчика в самому будинку, а не графік відключень. Сповіщення в Telegram приблизно за хвилину.">
+  <link rel="canonical" href="https://svitlo.yanasworks.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Світло">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:url" content="https://svitlo.yanasworks.com/">
+  <meta property="og:title" content="Чи є світло у вашому будинку?">
+  <meta property="og:description" content="Статус світла від датчика в самому будинку та сповіщення в Telegram.">
+  <meta property="og:image" content="https://svitlo.yanasworks.com/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -11,38 +22,202 @@
   <link rel="preload" href="/assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/boot.js"></script>
-  <title>Світло — чи є світло у вашому будинку</title>
-  <meta name="description" content="Чи є світло у вашому будинку: статус у реальному часі від датчика в будинку та сповіщення в Telegram.">
   <script type="module" src="/assets/home.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Світло",
+        "url": "https://svitlo.yanasworks.com/",
+        "inLanguage": ["uk", "en"],
+        "description": "Чи є світло у вашому будинку в Києві: статус від датчика в будинку та сповіщення в Telegram."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Чим це відрізняється від графіків відключень?", "acceptedAnswer": { "@type": "Answer", "text": "Графік каже, коли світло можуть вимкнути. Датчик показує, чи є світло у вашому будинку саме зараз." } },
+          { "@type": "Question", "name": "Що, як у будинку зник інтернет?", "acceptedAnswer": { "@type": "Answer", "text": "Датчик має власний мобільний зв’язок і акумулятор, тож не залежить від роутера й провайдера, які часто вимикаються разом зі світлом." } },
+          { "@type": "Question", "name": "Як швидко приходять сповіщення?", "acceptedAnswer": { "@type": "Answer", "text": "Зазвичай приблизно за хвилину після того, як світло зникло або з’явилося." } },
+          { "@type": "Question", "name": "Це сервіс ДТЕК?", "acceptedAnswer": { "@type": "Answer", "text": "Ні. Дані надходять від датчика в самому будинку, а не з графіків ДТЕК." } },
+          { "@type": "Question", "name": "Потрібна реєстрація?", "acceptedAnswer": { "@type": "Answer", "text": "Ні. Сайт працює без реєстрації й cookies. Ваші адреси зберігаються лише у вашому браузері." } }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
-<body>
+<body data-page="home">
   <a class="skip" href="#main" data-i18n="skip">До основного змісту</a>
+
+  <!-- The lamp hangs from the top of the screen: lit when "my" building has power. Decoration only. -->
+  <div class="pendant" id="pendant" aria-hidden="true">
+    <div class="pendant-drop">
+      <div class="pendant-sway">
+        <span class="pendant-cord"></span>
+        <div class="pendant-body">
+          <span class="pendant-glow"></span>
+          <span class="pendant-cone"></span>
+          <svg class="pendant-svg" viewBox="0 0 220 230" focusable="false">
+            <defs>
+              <linearGradient id="enamel" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#0d0e10"/>
+                <stop offset="0.16" stop-color="#26292e"/>
+                <stop offset="0.3" stop-color="#5d636b"/>
+                <stop offset="0.38" stop-color="#33373d"/>
+                <stop offset="0.7" stop-color="#1a1c20"/>
+                <stop offset="1" stop-color="#08090a"/>
+              </linearGradient>
+              <linearGradient id="brass" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#4a3814"/>
+                <stop offset="0.3" stop-color="#c9a35a"/>
+                <stop offset="0.55" stop-color="#8a6a2c"/>
+                <stop offset="1" stop-color="#2e220b"/>
+              </linearGradient>
+              <radialGradient id="inner-on" cx="0.5" cy="0.2" r="0.8">
+                <stop offset="0" stop-color="#fffaf0"/>
+                <stop offset="0.55" stop-color="#ffe3a0"/>
+                <stop offset="1" stop-color="#d99a2b"/>
+              </radialGradient>
+              <radialGradient id="glass-on" cx="0.5" cy="0.55" r="0.6">
+                <stop offset="0" stop-color="#fffef6"/>
+                <stop offset="0.45" stop-color="#ffecb0"/>
+                <stop offset="0.85" stop-color="#ffc85a" stop-opacity="0.92"/>
+                <stop offset="1" stop-color="#f0a22a" stop-opacity="0.75"/>
+              </radialGradient>
+              <linearGradient id="glass-off" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#dfe5ea" stop-opacity="0.55"/>
+                <stop offset="0.6" stop-color="#8d969e" stop-opacity="0.28"/>
+                <stop offset="1" stop-color="#4a5056" stop-opacity="0.4"/>
+              </linearGradient>
+            </defs>
+            <!-- socket -->
+            <rect x="96" y="0" width="28" height="24" rx="3" fill="url(#brass)"/>
+            <rect x="92" y="20" width="36" height="7" rx="3" fill="url(#brass)"/>
+            <!-- enamel dome -->
+            <path d="M110 24 C66 24 38 80 20 144 L200 144 C182 80 154 24 110 24 Z" fill="url(#enamel)"/>
+            <path class="pendant-sheen" d="M74 44 C58 66 46 100 38 136 L50 136 C58 100 68 70 84 46 Z" fill="#fff" opacity="0.13"/>
+            <!-- rim and the inside of the shade -->
+            <ellipse cx="110" cy="144" rx="91" ry="12" fill="#0a0b0c"/>
+            <ellipse class="pendant-inner-off" cx="110" cy="144.5" rx="85" ry="9" fill="#2b2e33"/>
+            <ellipse class="pendant-inner-on" cx="110" cy="144.5" rx="85" ry="9" fill="url(#inner-on)"/>
+            <!-- Edison bulb -->
+            <path class="pendant-glass-off" d="M98 140 L122 140 L124 154 C146 164 150 196 132 210 C124 216 96 216 88 210 C70 196 74 164 96 154 Z" fill="url(#glass-off)" stroke="#9aa2a9" stroke-opacity="0.35"/>
+            <path class="pendant-glass-on" d="M98 140 L122 140 L124 154 C146 164 150 196 132 210 C124 216 96 216 88 210 C70 196 74 164 96 154 Z" fill="url(#glass-on)"/>
+            <path class="pendant-filament" d="M102 152 L103 190 L107 178 L110 192 L113 178 L117 190 L118 152" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M84 182 C84 170 90 162 97 159" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <header class="site-header">
     <a class="logo" href="/" data-keep-demo translate="no"><span class="logo-mark" aria-hidden="true"></span>Світло</a>
-    <button id="lang-switch" class="lang" type="button" aria-label="Switch to English">EN</button>
-  </header>
-  <div id="demo-banner" class="demo-banner" hidden></div>
-  <main id="main">
-    <div class="stage">
-      <div class="city" aria-hidden="true"><canvas id="city"></canvas></div>
-      <section class="intro">
-        <h1 data-i18n-words="introTitle">Чи є світло у вашому будинку?</h1>
-        <p class="intro-lede" data-i18n="introLede">Датчик стоїть у самому будинку й бачить, чи є напруга в мережі. Це не графік відключень, а те, що відбувається зараз.</p>
-        <label class="search">
-          <span class="visually-hidden" data-i18n="searchLabel">Пошук адреси</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 4a6.5 6.5 0 1 0 4.03 11.6l4.43 4.43 1.06-1.06-4.43-4.43A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
-          <input id="search" name="address" type="search" autocomplete="off" spellcheck="false" maxlength="64"
-                 data-i18n-placeholder="searchPlaceholder" placeholder="Наприклад, Ревуцького 54а…">
-        </label>
-        <div id="mine" class="mine"></div>
-      </section>
-      <section id="block" class="block" aria-label="Будинки з датчиками"></section>
+    <nav class="site-nav" aria-label="Розділи">
+      <a href="#addresses" data-i18n="navAddresses">Адреси</a>
+      <a href="#how" data-i18n="navHow">Як це працює</a>
+      <a href="#faq" data-i18n="navFaq">Питання</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button button-small button-lamp header-cta" href="https://t.me/yhLightBot?start=req" rel="noopener" data-i18n="navWant">Хочу датчик</a>
+      <button id="lang-switch" class="lang" type="button" aria-label="Switch to English">EN</button>
     </div>
-    <div class="listing">
+  </header>
+
+  <main id="main">
+    <!-- 1. The answer: question, search, results right under it, the main call to action -->
+    <section class="home-hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <h1 id="hero-title" data-i18n-words="introTitle">Чи є світло у вашому будинку?</h1>
+        <p class="intro-lede" data-i18n="introLede">Датчик стоїть у самому будинку й бачить, чи є напруга в мережі. Це не графік відключень, а те, що відбувається зараз.</p>
+        <div class="finder">
+          <label class="search">
+            <span class="visually-hidden" data-i18n="searchLabel">Пошук адреси</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 4a6.5 6.5 0 1 0 4.03 11.6l4.43 4.43 1.06-1.06-4.43-4.43A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+            <input id="search" name="address" type="search" autocomplete="off" spellcheck="false" maxlength="64" enterkeyhint="search"
+                   aria-controls="results" data-i18n-placeholder="searchPlaceholder" placeholder="Наприклад, Ревуцького 54а…">
+          </label>
+          <div id="results" class="results" role="region" aria-label="Результати пошуку" hidden></div>
+          <p id="results-say" class="visually-hidden" aria-live="polite"></p>
+          <div id="mine" class="mine"></div>
+        </div>
+        <div id="cta" class="cta">
+          <p class="cta-lead" data-i18n="ctaLead">Немає вашого будинку?</p>
+          <a class="button button-lamp" href="https://t.me/yhLightBot?start=req" rel="noopener">
+            <svg class="tg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.7 4.3 2.9 11.2c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.4c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.2-2.1 4.6 3.4c.8.5 1.4.2 1.6-.8l3-14.1c.3-1.2-.5-1.8-1.5-1.3zM8.6 13.8l9-5.7c.4-.3.8-.1.5.2l-7.4 6.7-.3 3.2-1.8-4.4z"/></svg>
+            <span data-i18n="wantSensor">Хочу датчик у своєму будинку</span>
+          </a>
+        </div>
+      </div>
+      <div class="city" aria-hidden="true"><canvas id="city"></canvas></div>
+    </section>
+
+    <!-- 2. Every building with a sensor -->
+    <section id="addresses" class="section listing" aria-labelledby="addresses-title">
+      <div class="section-head">
+        <h2 id="addresses-title" data-i18n="addressesTitle">Будинки з датчиками</h2>
+        <p id="count" class="count muted"></p>
+      </div>
+      <p id="star-hint" class="hint list-hint" data-i18n="starHint">Позначте свій будинок зірочкою: він з’явиться вгорі, а сторінка темнішатиме, коли в ньому зникне світло.</p>
       <div id="buildings"><p class="muted">Завантаження…</p></div>
       <p id="updated" class="muted small updated"></p>
-    </div>
+    </section>
+
+    <!-- 3. How it works -->
+    <section id="how" class="section how" aria-labelledby="how-title">
+      <h2 id="how-title" data-i18n="howTitle">Як це працює</h2>
+      <ol class="steps">
+        <li class="step">
+          <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="8" y="8" width="32" height="32" rx="8" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="19" cy="22" r="2.6" fill="currentColor"/><circle cx="29" cy="22" r="2.6" fill="currentColor"/><path d="M18 31h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <h3 data-i18n="how1Title">Датчик у будинку</h3>
+          <p data-i18n="how1Text">Невелика плата з власним акумулятором і мобільним зв’язком. Живиться від звичайної розетки в одній із квартир.</p>
+        </li>
+        <li class="step">
+          <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M26 6 14 27h9l-3 15 14-22h-9z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+          <h3 data-i18n="how2Title">Бачить саму мережу</h3>
+          <p data-i18n="how2Text">Щохвилини, а при зміні одразу, повідомляє, чи є напруга. Без світла працює від акумулятора, тож відрізняє «немає світла» від «немає інтернету».</p>
+        </li>
+        <li class="step">
+          <svg class="step-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 12h32v20H22l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 22h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <h3 data-i18n="how3Title">Пише вам у Telegram</h3>
+          <p data-i18n="how3Text">Бот надсилає сповіщення приблизно за хвилину після того, як світло зникло або з’явилося.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 4. The main call to action, in full -->
+    <section id="request" class="section request" aria-labelledby="request-title">
+      <div class="request-text">
+        <h2 id="request-title" data-i18n="reqTitle">Хочу датчик у своєму будинку</h2>
+        <p class="request-lede" data-i18n="reqText">Датчики з’являються там, де мешканці про них просять. Напишіть боту адресу будинку.</p>
+        <ul class="ticks">
+          <li data-i18n="req1">Потрібна одна вільна розетка в будь-якій квартирі будинку.</li>
+          <li data-i18n="req2">Ми ніде не показуємо, в якій квартирі стоїть датчик.</li>
+          <li data-i18n="req3">Статус бачать усі на сайті, сповіщення приходять у Telegram.</li>
+        </ul>
+        <a class="button button-lamp" href="https://t.me/yhLightBot?start=req" rel="noopener" data-i18n="reqButton">Залишити запит у Telegram</a>
+      </div>
+      <div id="request-window" class="request-visual" aria-hidden="true"></div>
+    </section>
+
+    <!-- 5. Questions -->
+    <section id="faq" class="section faq" aria-labelledby="faq-title">
+      <div class="faq-side">
+        <h2 id="faq-title" data-i18n="faqTitle">Питання</h2>
+        <p class="muted"><span data-i18n="faqMore">Ще питання?</span> <a href="https://t.me/yhLightBot" rel="noopener" data-i18n="faqBot">Напишіть боту</a></p>
+      </div>
+      <div class="faq-list">
+        <details><summary data-i18n="faq1q">Чим це відрізняється від графіків відключень?</summary><p data-i18n="faq1a">Графік каже, коли світло можуть вимкнути. Датчик показує, чи є світло у вашому будинку саме зараз.</p></details>
+        <details><summary data-i18n="faq2q">Що, як у будинку зник інтернет?</summary><p data-i18n="faq2a">Датчик має власний мобільний зв’язок і акумулятор, тож не залежить від роутера й провайдера, які часто вимикаються разом зі світлом.</p></details>
+        <details><summary data-i18n="faq3q">Як швидко приходять сповіщення?</summary><p data-i18n="faq3a">Зазвичай приблизно за хвилину після того, як світло зникло або з’явилося.</p></details>
+        <details><summary data-i18n="faq4q">Це сервіс ДТЕК?</summary><p data-i18n="faq4a">Ні. Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.</p></details>
+        <details><summary data-i18n="faq5q">Потрібна реєстрація?</summary><p data-i18n="faq5a">Ні. Сайт працює без реєстрації й cookies. Ваші адреси зберігаються лише у вашому браузері.</p></details>
+      </div>
+    </section>
   </main>
+
   <footer class="site-footer">
     <p data-i18n="footerSource">Дані надходять від датчика в самому будинку, а не з графіків ДТЕК.</p>
     <nav aria-label="Посилання">

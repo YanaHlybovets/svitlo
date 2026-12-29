@@ -1,19 +1,24 @@
 import {
-  BOT, DEMO, clock, demoStarSet, districtName, duration, el, fetchBuildings, keepFocus, lightWindow, link, matches,
+  DEMO, clock, demoStarSet, districtName, duration, el, fetchBuildings, keepFocus, lightWindow, link, matches,
   nowS, poll, registerServiceWorker, setPower, setupLanguage, shortAddress, starButton, starred, statusKey, t, toggleStar,
 } from "./common.js";
 import { startSkyline } from "./skyline.js";
 
 const list = document.getElementById("buildings");
-const block = document.getElementById("block");
+const results = document.getElementById("results");
 const mine = document.getElementById("mine");
+const cta = document.getElementById("cta");
+const count = document.getElementById("count");
 const search = document.getElementById("search");
 const updated = document.getElementById("updated");
+const pendant = document.getElementById("pendant");
 let data = null;
 let failed = false;
 let popSlug = null;
 let listShown = false;
 const ORDER = { off: 0, no_data: 1, maintenance: 2, on: 3 };
+/** Fewer results on short screens, so the request button stays on the first screen. */
+const resultsMax = () => (innerHeight < 760 ? 3 : 5);
 const lastKey = new Map(); // slug → status at the previous render, to animate changes
 
 /** "just-on" / "just-off" when a building's status changed since the last render. */
@@ -36,11 +41,13 @@ function onStar(slug) {
   render();
 }
 
-function row(b, now, isStarred, i) {
+const byStatus = (a, b) => ORDER[statusKey(a)] - ORDER[statusKey(b)] || shortAddress(a).localeCompare(shortAddress(b));
+
+function row(b, now, isStarred, i, prefix) {
   const key = statusKey(b);
   const since = [districtName(b.district), sinceText(b, now)].filter(Boolean).join(" · ");
   const item = el("li", { class: `row status-${key} ${change(b)}` },
-    el("a", { class: "row-link", href: link(`/b/${b.slug}`), "data-key": `row:${b.slug}` },
+    el("a", { class: "row-link", href: link(`/b/${b.slug}`), "data-key": `${prefix}:${b.slug}` },
       el("span", { class: "row-address" }, shortAddress(b)),
       el("span", { class: "pill" }, t().status[key]),
       since && el("span", { class: "row-since" }, since),
@@ -53,83 +60,16 @@ function row(b, now, isStarred, i) {
 
 function group(title, buildings, now, stars) {
   return el("section", { class: "group" },
-    el("h2", {}, title),
-    el("ul", { class: `rows${listShown ? "" : " enter"}` }, buildings.map((b, i) => row(b, now, stars.has(b.slug), i))),
+    el("h3", {}, title),
+    el("ul", { class: `rows${listShown ? "" : " enter"}` }, buildings.map((b, i) => row(b, now, stars.has(b.slug), i, "row"))),
   );
 }
 
-// ---------- the tower (built once; windows update in place so their motion never restarts) ----------
-
-const scene = {};
-function buildTower() {
-  scene.count = el("p", { class: "block-count" });
-  scene.title = el("h2", {});
-  scene.front = el("div", { class: "face front" });
-  scene.caption = el("p", { class: "block-caption", "aria-hidden": "true" });
-  scene.tower = el("div", { class: "tower" },
-    scene.front, el("div", { class: "face side" }), el("div", { class: "face roof" }));
-  const stage = el("div", { class: "scene" }, el("div", { class: "float" }, scene.tower, el("div", { class: "shadow" })));
-  block.replaceChildren(stage, el("div", { class: "block-head" }, scene.title, scene.count), scene.caption);
-  scene.windows = new Map();
-  scene.slugs = "";
-
-  // The tower turns a little towards the pointer.
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    stage.addEventListener("pointermove", (e) => {
-      if (document.documentElement.classList.contains("still")) return;
-      const r = stage.getBoundingClientRect();
-      scene.tower.style.setProperty("--tx", `${((e.clientX - r.left) / r.width - 0.5) * 16}deg`);
-      scene.tower.style.setProperty("--ty", `${-((e.clientY - r.top) / r.height - 0.5) * 8}deg`);
-    });
-    stage.addEventListener("pointerleave", () => {
-      scene.tower.style.setProperty("--tx", "0deg");
-      scene.tower.style.setProperty("--ty", "0deg");
-    });
-  }
-}
-
-function updateTower(buildings, stars) {
-  if (!scene.front) buildTower();
-  const on = buildings.filter((b) => statusKey(b) === "on").length;
-  const off = buildings.filter((b) => statusKey(b) === "off").length;
-  scene.title.textContent = t().blockTitle;
-  scene.count.replaceChildren(...t().blockCount(on, off).flatMap(([label, n]) => [label, el("b", {}, String(n))]));
-
-  // A Kyiv block: three windows wide, at least five floors; spare windows are plain ones.
-  const cols = buildings.length > 24 ? 4 : 3;
-  scene.front.style.setProperty("--cols", String(cols));
-  const slugs = buildings.map((b) => b.slug).join(",");
-  if (slugs !== scene.slugs) {
-    // A new set of buildings: lay the windows out again, filling the last floor with plain windows.
-    scene.slugs = slugs;
-    scene.windows.clear();
-    const show = (a) => () => { scene.caption.textContent = a ? a.getAttribute("aria-label") : ""; };
-    const cells = buildings.map((b) => {
-      const a = el("a", { href: link(`/b/${b.slug}`), "data-key": `win:${b.slug}` }, lightWindow());
-      for (const type of ["pointerenter", "focus"]) a.addEventListener(type, show(a));
-      for (const type of ["pointerleave", "blur"]) a.addEventListener(type, show(null));
-      scene.windows.set(b.slug, a);
-      return a;
-    });
-    const spare = Math.max((cols - (buildings.length % cols)) % cols, cols * 5 - buildings.length);
-    for (let i = 0; i < spare; i++) cells.push(el("span", { class: `win win-deco status-${(i * 7) % 3 === 0 ? "on" : "off"}`, "aria-hidden": "true" }, lightWindow()));
-    scene.front.replaceChildren(...cells, el("div", { class: "ground", "aria-hidden": "true" }, el("span", { class: "door" })));
-  }
-  for (const b of buildings) {
-    const a = scene.windows.get(b.slug);
-    const key = statusKey(b);
-    const moved = change(b);
-    a.className = `win status-${key}${stars.has(b.slug) ? " is-mine" : ""}${moved ? ` ${moved}` : ""}`;
-    a.setAttribute("aria-label", `${shortAddress(b)}: ${t().status[key]}`);
-    a.href = link(`/b/${b.slug}`);
-  }
-}
-
-/** The first starred address, big, at the top: the answer most visitors came for. Updated in place. */
+/** The first starred address, big, under the search: the answer most visitors came for. Updated in place. */
 function updateSpotlight(b, now) {
+  document.getElementById("star-hint").hidden = Boolean(b);
   if (!b) {
-    if (mine.dataset.slug !== "" || !mine.firstChild) mine.replaceChildren(el("p", { class: "hint" }, t().starHint));
-    else mine.firstChild.textContent = t().starHint;
+    mine.replaceChildren();
     mine.dataset.slug = "";
     return;
   }
@@ -150,6 +90,54 @@ function updateSpotlight(b, now) {
   spot.querySelector(".spot-since").textContent = sinceText(b, now);
 }
 
+/**
+ * What the visitor typed, answered right under the search box: the matching buildings, or
+ * "no such address yet" with the request button straight below it.
+ */
+function updateResults(query, now, stars) {
+  const typing = query !== "";
+  const say = document.getElementById("results-say");
+  results.hidden = !typing;
+  mine.hidden = typing;
+  const found = typing ? data.buildings.filter((b) => matches(b, query)).sort(byStatus) : [];
+  const none = typing && found.length === 0;
+  // With nothing found, the request button becomes the answer: it lights up and the lead says why.
+  cta.classList.toggle("cta-answer", none);
+  // Screen readers hear one short line, not the whole list, on each keystroke.
+  const line = !typing ? "" : none ? t().noResults : t().resultsCount(found.length);
+  if (say.textContent !== line) say.textContent = line;
+  if (!typing) return found;
+  keepFocus(results, () => {
+    if (none) {
+      results.replaceChildren(el("div", { class: "no-match" },
+        el("p", { class: "no-match-title" }, t().noResults),
+        el("p", { class: "no-match-text" }, t().noResultsText),
+      ));
+      return;
+    }
+    const max = resultsMax();
+    const more = found.length - max;
+    results.replaceChildren(
+      el("p", { class: "results-count" }, t().resultsCount(found.length)),
+      el("ul", { class: "rows rows-compact" }, found.slice(0, max).map((b, i) => row(b, now, stars.has(b.slug), i, "res"))),
+    );
+    if (more > 0) results.append(el("a", { class: "results-more", href: "#addresses" }, t().resultsMore(more)));
+  });
+  return found;
+}
+
+let pendantKey = null;
+/** The lamp: lit when the building it shows has power. It flickers on when that changes. */
+function updatePendant(power) {
+  pendant.dataset.light = power;
+  if (pendantKey !== null && pendantKey !== power) {
+    pendant.classList.remove("flick-on", "flick-off");
+    void pendant.offsetWidth; // restart the animation
+    pendant.classList.add(power === "on" ? "flick-on" : "flick-off");
+  }
+  pendantKey = power;
+}
+
 function render() {
   if (data === null) {
     list.replaceChildren(el("p", { class: "muted" }, failed ? t().loadError : t().loading));
@@ -157,32 +145,28 @@ function render() {
   }
   const now = nowS();
   const stars = starred();
-  const query = search.value.trim();
   const all = data.buildings;
-  const shown = all.filter((b) => matches(b, query));
-  const myList = all.filter((b) => stars.has(b.slug));
+  const myList = all.filter((b) => stars.has(b.slug)).sort(byStatus);
 
   // The page takes the light of "my" building: night when it has no power.
-  setPower(myList[0] ? statusKey(myList[0]) : "on");
-  block.hidden = all.length < 2;
-  if (all.length >= 2) updateTower(all, stars);
+  const power = myList[0] && statusKey(myList[0]) === "off" ? "off" : "on";
+  setPower(power);
   updateSpotlight(myList[0], now);
+  const found = updateResults(search.value.trim(), now, stars);
+  // The lamp answers the search too: one building found, the lamp shows its power.
+  const one = found.length === 1 ? statusKey(found[0]) : null;
+  updatePendant(one === null ? power : one === "off" ? "off" : "on");
+
+  const on = all.filter((b) => statusKey(b) === "on").length;
+  const off = all.filter((b) => statusKey(b) === "off").length;
+  count.replaceChildren(...t().blockCount(on, off).flatMap(([label, n]) => [label, el("b", {}, String(n))]));
 
   keepFocus(list, () => {
     list.replaceChildren();
-    if (shown.length === 0) {
-      list.append(el("div", { class: "empty" },
-        el("p", {}, t().noResults),
-        el("a", { class: "button", href: BOT, rel: "noopener" }, t().wantSensor),
-      ));
-    } else {
-      // Starred first, then the rest; buildings without power at the top of each.
-      const byStatus = (a, b) => ORDER[statusKey(a)] - ORDER[statusKey(b)] || shortAddress(a).localeCompare(shortAddress(b));
-      const shownMine = shown.filter((b) => stars.has(b.slug)).sort(byStatus);
-      const rest = shown.filter((b) => !stars.has(b.slug)).sort(byStatus);
-      if (shownMine.length > 0) list.append(group(t().myAddresses, shownMine, now, stars));
-      if (rest.length > 0) list.append(group(t().allAddresses, rest, now, stars));
-    }
+    // Starred first, then the rest; buildings without power at the top of each.
+    const rest = all.filter((b) => !stars.has(b.slug)).sort(byStatus);
+    if (myList.length > 0) list.append(group(t().myAddresses, myList, now, stars));
+    if (rest.length > 0) list.append(group(t().allAddresses, rest, now, stars));
   });
   listShown = true;
   updated.textContent = data.generated_at ? t().updatedAt(clock(data.generated_at, now)) : "";
@@ -202,7 +186,26 @@ async function refresh() {
 }
 
 search.addEventListener("input", render);
+// Enter opens the first building found.
+search.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const first = results.querySelector("a.row-link");
+  if (first) location.href = first.href;
+});
+
+// A tap on the lamp sets it swinging, like a real one.
+pendant.querySelector(".pendant-body").addEventListener("click", () => {
+  pendant.classList.remove("nudge");
+  void pendant.offsetWidth;
+  pendant.classList.add("nudge");
+});
+
+// The lit window next to "I want a sensor in my building".
+const sample = lightWindow(true);
+sample.classList.add("status-on");
+document.getElementById("request-window").append(sample);
+
 setupLanguage(render);
-startSkyline(document.getElementById("city"));
+startSkyline(document.getElementById("city"), { sky: false });
 poll(refresh);
 registerServiceWorker();
