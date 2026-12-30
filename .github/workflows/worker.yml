@@ -1,11 +1,11 @@
 name: worker
 
+# Runs on every pull request, also for changes only in web/ or admin/: a merge
+# to main goes live by itself (Cloudflare Workers Builds, docs/runbook.md).
 on:
   push:
     branches: [main]
-    paths: ["worker/**", ".github/workflows/worker.yml"]
   pull_request:
-    paths: ["worker/**", ".github/workflows/worker.yml"]
 
 permissions:
   contents: read
@@ -20,9 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version-file: worker/.node-version
           cache: npm
           cache-dependency-path: worker/package-lock.json
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - run: npm run ci:check

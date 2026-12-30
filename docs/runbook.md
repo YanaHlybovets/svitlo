@@ -14,20 +14,39 @@ If the master key is lost, every sensor key has to be re-issued (`sensor-key rot
 
 ## Deploy
 
+**Automatic:** every merge to `main` is published by Cloudflare Workers Builds ([ADR 0009](decisions/0009-deploy-on-merge.md)). Each build runs the checks, applies new database migrations, then deploys. If a check fails, nothing is published and the old version stays live. See the result in Cloudflare: Workers & Pages → `svitlo` or `svitlo-admin` → Deployments.
+
+Settings of the two builds (Workers & Pages → the Worker → Settings → Build):
+
+| | `svitlo` | `svitlo-admin` |
+|---|---|---|
+| Repository, production branch | `YanaHlybovets/svitlo`, `main` | the same |
+| Root directory | `worker` | `worker` |
+| Build command | `npm run ci:check` | `npm run ci:check` |
+| Deploy command | `npm run ci:deploy` | `npm run ci:deploy:admin` |
+| Preview builds | off | off |
+| Watch paths | `worker/*`, `web/*` | `worker/*`, `admin/*` |
+
+The build's API token also needs **Account → D1 → Edit** and **Account → Queues → Edit**: the token Cloudflare creates has neither. Secrets are not part of a build; the ones stored in each Worker stay as they are.
+
+**By hand** (when builds are down, or to change a secret):
+
 ```sh
 cd worker
-npm test && npm run typecheck
+npm run ci:check
 npm run db:migrate:remote        # only when there are new migrations
 npx wrangler deploy --secrets-file ~/.svitlo/production.json
 ```
 
 Check: `curl https://svitlo.yanasworks.com/api/v1/health` returns `{"ok":true}`.
 
+**Undo a bad deploy:** Cloudflare → the Worker → Deployments → the previous version → Rollback. Then fix it on `main`, because the next merge publishes `main` again. A rollback doesn't undo a database migration.
+
 ## Admin panel
 
 https://svitlo-admin.yanasworks.com, behind Cloudflare Access (one-time code to your email).
 
-- Deploy: `cd worker && npm run deploy:admin` (uses `~/.svitlo/admin.json`: `MASTER_KEY`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS`).
+- Deploy: automatic on merge, see above. By hand: `cd worker && npm run deploy:admin` (uses `~/.svitlo/admin.json`: `MASTER_KEY`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS`).
 - Locally: `npm run dev:admin`, then open http://localhost:8788.
 - Access setup (once): Zero Trust → Access → Applications → Self-hosted, domain `svitlo-admin.yanasworks.com`, policy Allow → Emails → your email, login method One-time PIN. Put the team domain and the application's AUD tag in `~/.svitlo/admin.json`, then deploy.
 

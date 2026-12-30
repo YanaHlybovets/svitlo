@@ -5,6 +5,8 @@ description: Deploy Svitlo to production (public Worker, and the admin Worker wh
 
 # Deploy Svitlo
 
+Merges to `main` are published automatically by Cloudflare Workers Builds (`docs/runbook.md`). After a normal merge, only do step 6 (check that it's live). Do the full deploy when builds are down, a build failed for a reason outside the code, or a secret changed.
+
 Deploy what is on `main` to https://svitlo.yanasworks.com (Worker `svitlo`) and, when admin code changed, to https://svitlo-admin.yanasworks.com (Worker `svitlo-admin`). Stop at the first failure and report it; never deploy past a failing step.
 
 ## Steps

@@ -18,7 +18,11 @@
     "tail": "wrangler tail",
     "telegram-setup": "node scripts/telegram-setup.ts",
     "dev:admin": "wrangler dev -c wrangler.admin.jsonc --port 8788 --local-upstream localhost:8788",
-    "deploy:admin": "wrangler deploy -c wrangler.admin.jsonc --secrets-file ~/.svitlo/admin.json"
+    "deploy:admin": "wrangler deploy -c wrangler.admin.jsonc --secrets-file ~/.svitlo/admin.json",
+    "check:web": "for f in ../web/assets/*.js ../web/sw.js ../admin/*.js; do node --input-type=module --check < \"$f\" || { echo \"syntax error in $f\"; exit 1; }; done",
+    "ci:check": "npm run typecheck && npm test && npm run check:web",
+    "ci:deploy": "test \"${WRANGLER_CI_OVERRIDE_NAME:-svitlo}\" = svitlo && npm run db:migrate:remote && wrangler deploy -c wrangler.jsonc",
+    "ci:deploy:admin": "test \"${WRANGLER_CI_OVERRIDE_NAME:-svitlo-admin}\" = svitlo-admin && npm run db:migrate:remote && wrangler deploy -c wrangler.admin.jsonc"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.8.3",
