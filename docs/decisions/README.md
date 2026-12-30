@@ -10,5 +10,6 @@
 | [0006](0006-alert-fan-out.md) | Alert fan-out through a queue, with a fast path and write guards |
 | [0007](0007-admin-panel.md) | Admin panel as a separate Worker behind Cloudflare Access |
 | [0008](0008-day-night-theme.md) | Website theme follows the building's power; `?demo` sample data |
+| [0009](0009-deploy-on-merge.md) | Publish on every merge to `main` (Workers Builds) |
 
 Planned: one sensor per building on its own battery; a Telegram bot rather than channels; Cloudflare Access for admin.
