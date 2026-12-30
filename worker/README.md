@@ -47,6 +47,8 @@ The key is saved to `worker/.sensors/<sensor-id>.json` (git-ignored). Use `rotat
 | `npm run dev:admin` / `npm run deploy:admin` | Admin panel locally (http://localhost:8788) / to production |
 | `npm run db:migrate:remote` | Apply migrations to the production database |
 | `npm run tail` | Live production logs |
+| `npm run ci:check` | Every check a merge must pass: types, tests, syntax of the website and admin scripts |
+| `npm run ci:deploy` / `npm run ci:deploy:admin` | Used by Cloudflare to publish each merge to `main` ([runbook](../docs/runbook.md)) |
 
 ## Layout
 
